@@ -3,7 +3,7 @@
 -- the add-on's own files, actions the game blocked, and problems the add-on reports itself.
 -- Read it with /issues, or Ctrl+click an add-on's minimap button. Nothing is sent anywhere.
 local ADDON, NS = ...
-local VERSION = 4
+local VERSION = 6
 local DB_GLOBAL = "GuildieDB"        -- the add-on's SavedVariables table; the log lives inside it
 local MAX_ENTRIES = 60
 local MAX_LEN = 500
@@ -25,6 +25,15 @@ if not D or (D.v or 0) < VERSION then
         local db = _G[reg.db]
         if type(db) == "table" then
             if type(db.issueLog) ~= "table" then db.issueLog = {} end
+            if not reg.migrated then
+                -- earlier versions filed routine records (a throttled auction house, a sound that played) as warnings: they are notes
+                reg.migrated = true
+                local NOTE_WHAT = { ["scan trace"] = true, ["scan stopped"] = true, ["partial scan"] = true, ["browse answer"] = true,
+                    ["sale sound trace"] = true, ["sale sound trace (in combat)"] = true }
+                for _, e in ipairs(db.issueLog) do
+                    if e.kind == "warn" and (NOTE_WHAT[e.what] or (e.what == "sale sound" and tostring(e.msg):find("^played because of"))) then e.kind = "note" end
+                end
+            end
             if reg.pending and #reg.pending > 0 then          -- entries from before the saved data had loaded
                 for _, e in ipairs(reg.pending) do db.issueLog[#db.issueLog + 1] = e end
                 reg.pending = nil
@@ -58,6 +67,7 @@ if not D or (D.v or 0) < VERSION then
                 if e.kind == kind and e.what == what and e.msg == msg then
                     e.n = (e.n or 1) + 1
                     e.last = now
+                    e.ver = reg.version   -- it happened again on this version
                     return
                 end
             end
@@ -136,6 +146,20 @@ if not D or (D.v or 0) < VERSION then
         if #out == 0 or (notes and #out == 1) then return "No " .. word .. "s recorded." end
         out[#out + 1] = "Game build " .. tostring(select(2, GetBuildInfo()))
         return table.concat(out, "\n")
+    end
+
+    -- Discord: an add-on cannot reach Discord (or the clipboard), so this builds a message ready to paste into a DM.
+    function D.DiscordText(name)
+        local body = D.Text(name, false)
+        local who = (UnitName and UnitName("player")) or "?"
+        local realm = (GetRealmName and GetRealmName()) or ""
+        local out = {}
+        for line in (body .. "\n"):gmatch("(.-)\n") do
+            if #line > 300 then line = line:sub(1, 297) .. "..." end      -- keep long lines from eating the message
+            out[#out + 1] = line
+        end
+        local head = ("**Issue report from %s%s**"):format(who, realm ~= "" and (" (" .. realm .. ")") or "")
+        return head .. "\n```\n" .. table.concat(out, "\n") .. "\n```"
     end
 
     -- Lua errors: wrap the game's error handler, keep whatever it did, and note errors whose text
@@ -240,9 +264,12 @@ if not D or (D.v or 0) < VERSION then
         Btn("Clear", 80, 112, function() D.Clear(current) end)
         Btn("Run tests", 100, 200, function() D.RunTests(current) end)
         win.notesBtn = Btn("Notes", 90, 308, function() D.view = (D.view == "notes") and nil or "notes" D.Refresh() end)
+        win.discordBtn = Btn("Copy for Discord", 130, 436, function()
+            D.view = "discord" D.Refresh() eb:SetFocus() eb:HighlightText()
+        end)
         local hint = win:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
         hint:SetPoint("BOTTOMRIGHT", -16, 18)
-        hint:SetText("Copy all, then Ctrl+C. Paste it to Claude.")
+        hint:SetText("Then Ctrl+C and paste.")
         win:SetScript("OnHide", function()
             for _, n in ipairs(D.order) do
                 local _, db = Buffer(n)
@@ -273,7 +300,7 @@ if not D or (D.v or 0) < VERSION then
         end
         for i = #names + 1, #win.tabs do win.tabs[i]:Hide() end
         if win.notesBtn then win.notesBtn:SetText(D.view == "notes" and "Back to issues" or ("Notes (%d)"):format(D.NoteCount(current))) win.notesBtn:SetWidth(D.view == "notes" and 120 or 90) end
-        win.text = (D.view == "tests" and D.testText) or D.Text(current, D.view == "notes")
+        win.text = (D.view == "tests" and D.testText) or (D.view == "discord" and D.DiscordText(current)) or D.Text(current, D.view == "notes")
         win.eb:SetText(win.text)
         win.eb:SetCursorPosition(0)
     end

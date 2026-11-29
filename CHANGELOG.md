@@ -1,5 +1,9 @@
 # Guildie
 
+## v1.15.17
+
+- New: the issue window (/issues) has a "Copy for Discord" button: it puts the issues in a message ready to paste into a Discord DM (add-ons cannot reach Discord themselves). Routine records such as a throttled auction house or a sound that played are filed under Notes, not counted as issues
+
 ## v1.15.16
 
 - Changed: with "Group alts" on, the online character stands for the group. When a main is offline but one of their characters is online, that character's row shows the +N and the group's gold, and the main's row is hidden. Turn "Group alts" off to see every character. If the main is online too, an online alt sits right under them
