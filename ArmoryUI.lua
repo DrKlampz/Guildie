@@ -91,6 +91,7 @@ end
 local function SeenText(e)
     if e.gone then return "|cff666666left|r" end
     if e.online then return "|cff55ff55Online|r" end
+    if e.groupOnline then return "|cff55ff55Online|r" end      -- one of this person's other characters is online
     local h = e.lastOnline
     if not h then return "|cff555555-|r" end
     if h < 1 then return "|cff888888<1h|r" end
@@ -213,6 +214,12 @@ local function BuildEntries()
                     end
                 end
             end
+            -- the main's row stands for the whole group, so it shows Online while any of their characters is online
+            local byKey2 = {}
+            for _, e in ipairs(entries) do byKey2[e.key] = e end
+            for _, e in ipairs(entries) do
+                if e.online and e.mainKey ~= e.key and byKey2[e.mainKey] then byKey2[e.mainKey].groupOnline = e.name end
+            end
             -- an alt who is online right now keeps their own row, so nobody online is hidden behind their main
             for i = #entries, 1, -1 do
                 if entries[i].mainKey ~= entries[i].key and not entries[i].online then table.remove(entries, i) end
@@ -231,7 +238,7 @@ local function BuildEntries()
         elseif sortBy == "gold" then return e.rowGold
         elseif sortBy == "seen" then
             if e.gone then return nil end
-            return e.online and -1 or e.lastOnline   -- smaller = more recently online
+            return (e.online or e.groupOnline) and -1 or e.lastOnline   -- smaller = more recently online
         end
     end
     table.sort(entries, function(a, b)

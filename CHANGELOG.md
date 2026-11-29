@@ -1,5 +1,9 @@
 # Guildie
 
+## v1.15.16
+
+- Fixed: with "Group alts" on, a main's row showed when they were last seen even while one of their other characters was online (you on your bank alt, your main listed as "<1h"). The main's row now shows Online while any of their characters is online, and sorting by Seen counts it too
+
 ## v1.15.15
 
 - Changed: the Look options window is roomier, so the controls no longer crowd each other
