@@ -220,6 +220,23 @@ local function BuildEntries()
             for _, e in ipairs(entries) do
                 if e.online and e.mainKey ~= e.key and byKey2[e.mainKey] then byKey2[e.mainKey].groupOnline = e.name end
             end
+            -- when the main is not on but one of their characters is, that online character stands for the group: it takes
+            -- the +N and the group's gold, and the main's own row is not shown
+            local hide = {}
+            for _, e in ipairs(entries) do
+                if e.mainKey == e.key and e.altCount > 0 and not e.online and e.groupOnline then
+                    for _, a in ipairs(entries) do
+                        if a.mainKey == e.key and a.key ~= e.key and a.online then
+                            a.altCount, a.rowGold, a.goldPartial = e.altCount, e.rowGold, e.goldPartial
+                            hide[e] = true
+                            break
+                        end
+                    end
+                end
+            end
+            for i = #entries, 1, -1 do
+                if hide[entries[i]] then table.remove(entries, i) end
+            end
             -- an alt who is online right now keeps their own row, so nobody online is hidden behind their main
             for i = #entries, 1, -1 do
                 if entries[i].mainKey ~= entries[i].key and not entries[i].online then table.remove(entries, i) end
