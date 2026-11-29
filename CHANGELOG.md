@@ -2,7 +2,8 @@
 
 ## v1.15.16
 
-- Fixed: with "Group alts" on, a main's row showed when they were last seen even while one of their other characters was online (you on your bank alt, your main listed as "<1h"). The main's row now shows Online while any of their characters is online, and sorting by Seen counts it too
+- Fixed: with "Group alts" on, a main's row showed when they were last seen even while one of their other characters was online (you on your bank alt, your main listed as "<1h"). The main's row now shows Online while any of their characters is online, and sorting by Seen counts it too. An online alt also sits right under their main, so you can see which character is on
+- New: the Loot tab keeps a log of everything that drops while two or more guildmates are in an instance together, saved between sessions. Raids and dungeons have their own dividers, each run (instance and day) has a heading, and hovering an item shows where it dropped and who got it. There is a "Hide grey items" box and a "Clear log" button
 
 ## v1.15.15
 

@@ -212,8 +212,69 @@ function L.AddDrop(link)
     if L.OnChanged then L.OnChanged() end
 end
 
+---------------------------------------------------------------------------
+-- Loot log: everything that drops while two or more guildmates run an instance together
+---------------------------------------------------------------------------
+local function LogTable()
+    ns.db.lootLog = ns.db.lootLog or {}
+    return ns.db.lootLog
+end
+
+-- link: the item. who: the character it went to (nil while it is only known to have dropped).
+function L.Record(link, who)
+    if type(link) ~= "string" or IsSecret(link) then return end
+    if not link:find("|Hitem:", 1, true) then return end
+    if not (IsInInstance and GetInstanceInfo) then return end
+    local inInst, itype = IsInInstance()
+    if not inInst or (itype ~= "party" and itype ~= "raid") then return end
+    local _, count = L.GroupSet()
+    if (count or 0) < 2 then return end
+    if who and (IsSecret(who) or who == "") then who = nil end
+    if who and Ambiguate then who = Ambiguate(who, "short") end
+    local zone, _, _, diff = GetInstanceInfo()
+    local now = time()
+    local log = LogTable()
+    for i = 1, math.min(#log, 80) do
+        local e = log[i]
+        if e.link == link and e.zone == zone and now - e.t < 180 then
+            if not who then return end                     -- the same drop seen again (corpse reopened, roll started)
+            if not e.who then e.who, e.wt = who, now if L.OnChanged then L.OnChanged() end return end
+            if e.who == who and now - (e.wt or e.t) < 6 then return end
+        end
+    end
+    local color = link:match("|cff(%x%x%x%x%x%x)|Hitem")
+    table.insert(log, 1, {
+        link = link, t = now, who = who, wt = who and now or nil, zone = zone or "?", kind = itype, diff = diff,
+        q = (color and QUALITY_BY_COLOR[color:lower()]) or 1,
+    })
+    while #log > 600 do table.remove(log) end
+    if L.OnChanged then L.OnChanged() end
+end
+
+-- Is this chat line "someone got an item"? Uses the game's own message formats so it follows the client's language.
+local awardPats
+function L.IsAward(msg)
+    if not awardPats then
+        awardPats = {}
+        for _, name in ipairs({ "LOOT_ITEM", "LOOT_ITEM_SELF", "LOOT_ITEM_PUSHED", "LOOT_ITEM_PUSHED_SELF",
+                                "LOOT_ITEM_MULTIPLE", "LOOT_ITEM_SELF_MULTIPLE", "LOOT_ROLL_YOU_WON", "LOOT_ROLL_WON" }) do
+            local fmt = _G[name]
+            if type(fmt) == "string" then
+                local pat = fmt:gsub("([%^%$%(%)%.%[%]%*%+%-%?])", "%%%1"):gsub("%%%%s", ".+"):gsub("%%%%d", "%%d+"):gsub("%%s", ".+"):gsub("%%d", "%d+")
+                awardPats[#awardPats + 1] = "^" .. pat .. "$"
+            end
+        end
+    end
+    for _, pat in ipairs(awardPats) do
+        if msg:find(pat) then return true end
+    end
+    return #awardPats == 0       -- no formats known: take the line
+end
+
+function L.ClearLog() ns.db.lootLog = {} if L.OnChanged then L.OnChanged() end end
+
 local ev = CreateFrame("Frame")
-for _, e in ipairs({ "START_LOOT_ROLL", "LOOT_OPENED", "GET_ITEM_INFO_RECEIVED" }) do
+for _, e in ipairs({ "START_LOOT_ROLL", "LOOT_OPENED", "GET_ITEM_INFO_RECEIVED", "CHAT_MSG_LOOT" }) do
     pcall(ev.RegisterEvent, ev, e)
 end
 ev:SetScript("OnEvent", ns.Safe("Loot", function(_, event, ...)
@@ -221,13 +282,22 @@ ev:SetScript("OnEvent", ns.Safe("Loot", function(_, event, ...)
         local rollID = ...
         if GetLootRollItemLink and rollID then
             local ok, link = pcall(GetLootRollItemLink, rollID)
-            if ok then L.AddDrop(link) end
+            if ok then L.AddDrop(link) L.Record(link) end
         end
     elseif event == "LOOT_OPENED" then
         if GetNumLootItems and GetLootSlotLink then
             for i = 1, (GetNumLootItems() or 0) do
                 local ok, link = pcall(GetLootSlotLink, i)
-                if ok then L.AddDrop(link) end
+                if ok then L.AddDrop(link) L.Record(link) end
+            end
+        end
+    elseif event == "CHAT_MSG_LOOT" then
+        local msg, who = ...
+        if type(msg) == "string" and not IsSecret(msg) then
+            local link = msg:match("(|c%x+|Hitem:.-|h%[.-%]|h|r)")
+            if link and L.IsAward(msg) then          -- a real award, not a roll choice or a roll result
+                if not who or who == "" then who = UnitName and UnitName("player") end
+                L.Record(link, who)
             end
         end
     elseif L.loading and L.OnChanged then

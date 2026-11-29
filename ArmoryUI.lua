@@ -250,6 +250,25 @@ local function BuildEntries()
         end
         return a.name < b.name
     end)
+    -- an online alt sits right under its main, so the group shows who is on
+    if ns.Alts and ns.db.groupAlts ~= false and q == "" then
+        local present, under, rest = {}, {}, {}
+        for _, e in ipairs(entries) do present[e.key] = true end
+        for _, e in ipairs(entries) do
+            if e.mainKey ~= e.key and present[e.mainKey] then
+                under[e.mainKey] = under[e.mainKey] or {}
+                table.insert(under[e.mainKey], e)
+                e.indent = true
+            else
+                rest[#rest + 1] = e
+            end
+        end
+        wipe(entries)
+        for _, e in ipairs(rest) do
+            entries[#entries + 1] = e
+            for _, a in ipairs(under[e.key] or {}) do entries[#entries + 1] = a end
+        end
+    end
 end
 
 ---------------------------------------------------------------------------
@@ -410,7 +429,7 @@ local function RefreshList()
         row.entry = e
         if e then
             local hex = ClassHex(e.class)
-            row.name:SetText((e.rec and "|c" .. hex or "|cff777777") .. e.name .. "|r"
+            row.name:SetText((e.indent and "|cff888888 - |r" or "") .. (e.rec and "|c" .. hex or "|cff777777") .. e.name .. "|r"
                 .. ((e.altCount or 0) > 0 and (" |cff888888+" .. e.altCount .. "|r") or ""))
             row.class:SetText("|c" .. hex .. ClassName(e.class) .. "|r")
             row.level:SetText(e.level or "")

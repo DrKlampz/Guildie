@@ -98,6 +98,10 @@ function W.List(parent, opts)
         r.sel:SetAllPoints()
         r.sel:SetColorTexture(1, 0.82, 0, 0.15)
         r.sel:Hide()
+        r.hdr = r:CreateTexture(nil, "BACKGROUND")
+        r.hdr:SetAllPoints()
+        r.hdr:SetColorTexture(1, 0.82, 0, 0.14)
+        r.hdr:Hide()
         r.cells = {}
         for _, c in ipairs(opts.cols) do
             local fs = W.Label(r, "GameFontHighlightSmall")
@@ -108,6 +112,7 @@ function W.List(parent, opts)
             r.cells[c.key] = fs
         end
         r:SetScript("OnClick", function(self, button)
+            if self.item and opts.header and opts.header(self.item) then return end     -- a divider is not clickable
             if self.item and opts.onClick then opts.onClick(self.item, button) end
         end)
         if opts.onEnter then
@@ -132,6 +137,7 @@ function W.List(parent, opts)
                 local cells = opts.format(item)
                 for _, c in ipairs(opts.cols) do r.cells[c.key]:SetText(cells[c.key] or "") end
                 r.sel:SetShown(item == self.selected)
+                r.hdr:SetShown(opts.header and opts.header(item) and true or false)
                 r:Show()
             else
                 r:Hide()
