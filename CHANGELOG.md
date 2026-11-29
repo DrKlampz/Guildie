@@ -3,7 +3,7 @@
 ## v1.15.16
 
 - Changed: with "Group alts" on, the online character stands for the group. When a main is offline but one of their characters is online, that character's row shows the +N and the group's gold, and the main's row is hidden. Turn "Group alts" off to see every character. If the main is online too, an online alt sits right under them
-- New: the Loot tab keeps a log of everything that drops while two or more guildmates are in an instance together, saved between sessions. Raids and dungeons have their own dividers, each run (instance and day) has a heading, and hovering an item shows where it dropped and who got it. There is a "Hide grey items" box and a "Clear log" button
+- New: the Loot tab keeps a log of everything that drops while two or more guildmates are in an instance together, saved between sessions. Two buttons above the list switch between Raids and Dungeons, each run (instance and day) has a heading, and hovering an item shows where it dropped and who got it. There is a "Hide grey items" box and a "Clear log" button
 
 ## v1.15.15
 

@@ -59,25 +59,25 @@ local function BuildTab(parent)
     p.info2:SetWidth(960)
     p.info2:SetJustifyH("LEFT")
 
-    -- the log: raids and dungeons under their own dividers, newest first, a small heading for each run
+    -- the log: one list at a time, raids or dungeons (the two buttons above it), newest first, a small heading for each run
     local function LogItems()
         local out = {}
         local hideGrey = ns.db.lootHideGrey and true or false
+        local kind = ns.db.lootView == "raid" and "raid" or "party"
         local log = ns.db.lootLog or {}
-        for _, sec in ipairs({ { "raid", "RAIDS" }, { "party", "DUNGEONS" } }) do
-            local first = #out + 1
-            local prevZone, prevT
-            for _, e in ipairs(log) do
-                if e.kind == sec[1] and not (hideGrey and (e.q or 1) <= 1) then
-                    if e.zone ~= prevZone or (prevT and prevT - e.t > 3 * 3600) then
-                        out[#out + 1] = { run = true, text = ("%s%s  %s"):format(e.zone or "?", e.diff and e.diff ~= "" and (" (" .. e.diff .. ")") or "", date("%b %d", e.t)) }
-                        prevZone = e.zone
-                    end
-                    prevT = e.t
-                    out[#out + 1] = e
+        local prevZone, prevT
+        for _, e in ipairs(log) do
+            if e.kind == kind and not (hideGrey and (e.q or 1) <= 1) then
+                if e.zone ~= prevZone or (prevT and prevT - e.t > 3 * 3600) then
+                    out[#out + 1] = { run = true, text = ("%s%s  %s"):format(e.zone or "?", e.diff and e.diff ~= "" and (" (" .. e.diff .. ")") or "", date("%b %d", e.t)) }
+                    prevZone = e.zone
                 end
+                prevT = e.t
+                out[#out + 1] = e
             end
-            if #out >= first then table.insert(out, first, { hdr = true, text = sec[2] }) end
+        end
+        if #out == 0 then
+            out[1] = { hdr = true, text = (kind == "raid") and "NO RAID LOOT YET" or "NO DUNGEON LOOT YET" }
         end
         -- wearable drops and rolls seen outside instances this session
         local other = {}
@@ -90,7 +90,7 @@ local function BuildTab(parent)
     end
 
     p.drops = W.List(p, {
-        width = 300, rows = 19,
+        width = 300, rows = 17,
         cols = {
             { key = "item", title = "Loot when 2+ guildmates run together", x = 6, w = 230 },
             { key = "age", title = "", x = 240, w = 54, align = "RIGHT" },
@@ -118,7 +118,18 @@ local function BuildTab(parent)
             GameTooltip:Show()
         end,
     })
-    p.drops.frame:SetPoint("TOPLEFT", 8, -80)
+    p.drops.frame:SetPoint("TOPLEFT", 8, -106)
+    -- raids or dungeons: the two buttons above the list
+    p.viewRaid = W.Button(p, "Raids", 146, function() ns.db.lootView = "raid" p.UpdateView() end)
+    p.viewRaid:SetPoint("TOPLEFT", 8, -80)
+    p.viewDungeon = W.Button(p, "Dungeons", 146, function() ns.db.lootView = "party" p.UpdateView() end)
+    p.viewDungeon:SetPoint("TOPLEFT", 162, -80)
+    function p.UpdateView()
+        local raid = ns.db.lootView == "raid"
+        if raid then p.viewRaid:LockHighlight() p.viewDungeon:UnlockHighlight()
+        else p.viewDungeon:LockHighlight() p.viewRaid:UnlockHighlight() end
+        p.RefreshDrops()
+    end
     p.hideGrey = W.Check(p, "Hide grey items", function(self)
         ns.db.lootHideGrey = self:GetChecked() and true or false
         p.RefreshDrops()
@@ -198,7 +209,7 @@ local function BuildTab(parent)
         p.group:SetChecked(ns.db.lootGroup ~= false)
         p.usable:SetChecked(ns.db.lootUsable ~= false)
         p.hideGrey:SetChecked(ns.db.lootHideGrey and true or false)
-        p.RefreshDrops()
+        p.UpdateView()
     end
 
     -- shift-clicking an item anywhere puts its link in the box while the box has focus
