@@ -1806,7 +1806,8 @@ local function PickColor(t, key, done)
         local h6, h2 = txt:match("^%s*#?(%x%x%x%x%x%x)(%x%x)%s*$")
         if h6 then col = FromText(h6) alpha = tonumber(h2, 16) / 255 else col = FromText(txt) end
         if not col then share.msg:SetText("Couldn't read that. Use a code like #E0B04A or #E0B04AFF, or three numbers.") return end
-        P:SetColorRGB(col[1], col[2], col[3])
+        if P.SetColorRGB then P:SetColorRGB(col[1], col[2], col[3])
+        elseif P.Content and P.Content.ColorPicker and P.Content.ColorPicker.SetColorRGB then P.Content.ColorPicker:SetColorRGB(col[1], col[2], col[3]) end
         t[key] = { col[1], col[2], col[3] }
         if alphaKey and alpha then
             t[alphaKey] = alpha
