@@ -1260,7 +1260,7 @@ local function Art2(bg, s, inset, e, spec, frame)
 
     -- a divider line with an ornament in the middle, under the title
     local dv = s.divider or "none"
-    if dv ~= "none" then
+    if dv ~= "none" and not (spec and spec.noDivider) then   -- the look panel has controls right under its title, so it draws no divider
         local y = -(inset + math.max(hh, bandH) + 6)
         local tight = spec and tonumber(spec.dividerY)   -- a window with controls under its title bar says where the rule fits
         if tight then y = tight end
@@ -2844,7 +2844,7 @@ local function Build()
     win:SetScript("OnShow", function() if win.DrawSync then win.DrawSync() end if win.DrawShare then win.DrawShare() end if win.DrawProfile then win.DrawProfile() end RefreshAll() end)
     win:SetScript("OnHide", CloseMenu)
     -- the options/look panel takes the same colors, background, border and fonts as the first window
-    local pspec = { id = "_look", name = "Look", strip = "backdrop", noScale = true, title = function() return win.titleFS end, close = function() return win.closeBtn end }
+    local pspec = { id = "_look", name = "Look", strip = "backdrop", noScale = true, noDivider = true, title = function() return win.titleFS end, close = function() return win.closeBtn end }
     byId["_look"] = pspec
     attached["_look"] = win
     Safe(ApplyOne, pspec)
