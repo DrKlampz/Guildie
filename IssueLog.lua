@@ -294,6 +294,7 @@ if not D or (D.v or 0) < VERSION then
         win:SetSize(700, 440)
         win:SetPoint("CENTER")
         win:SetFrameStrata("DIALOG")
+        win:SetToplevel(true) win:HookScript("OnShow", function(f) f:Raise() end)
         win:SetMovable(true) win:EnableMouse(true) win:SetClampedToScreen(true)
         win:RegisterForDrag("LeftButton")
         win:SetScript("OnDragStart", win.StartMoving)

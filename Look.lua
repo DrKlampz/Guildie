@@ -1605,10 +1605,11 @@ function Look.Attach(id, frame)
     local spec = byId[id]
     if not (spec and frame) then return end
     attached[id] = frame
+    if frame.SetToplevel then frame:SetToplevel(true) end
     if not frame.lookHooked then
         frame.lookHooked = true
         if frame.HookScript then
-            Safe(frame.HookScript, frame, "OnShow", function() Safe(ApplyOne, spec) end)
+            Safe(frame.HookScript, frame, "OnShow", function() if frame.Raise then frame:Raise() end Safe(ApplyOne, spec) end)
             -- "lock position": stop dragging while it is on
             Safe(frame.HookScript, frame, "OnDragStart", function(self) if self.lookLock then self:StopMovingOrSizing() end end)
         end
@@ -2958,6 +2959,7 @@ if not _G.AddonWelcome then
             win:SetBackdropColor(0.06, 0.06, 0.08, 0.97) win:SetBackdropBorderColor(0.9, 0.7, 0.3, 0.8)
         end
         win:Hide()
+        win:SetToplevel(true) win:HookScript("OnShow", function(f) f:Raise() end)
         tinsert(UISpecialFrames, "AddonWelcomeFrame")
         local t = win:CreateFontString(nil, "OVERLAY", "GameFontNormalHuge")
         t:SetPoint("TOPLEFT", 18, -16) t:SetText("Welcome")
@@ -3053,6 +3055,7 @@ if not _G.AddonWelcome then
             nwin:SetBackdropColor(0.06, 0.06, 0.08, 0.97) nwin:SetBackdropBorderColor(0.9, 0.7, 0.3, 0.8)
         end
         nwin:Hide()
+        nwin:SetToplevel(true) nwin:HookScript("OnShow", function(f) f:Raise() end)
         tinsert(UISpecialFrames, "AddonWhatsNewFrame")
         nwin.title = nwin:CreateFontString(nil, "OVERLAY", "GameFontNormalHuge")
         nwin.title:SetPoint("TOPLEFT", 18, -16) nwin.title:SetText("What's new")
