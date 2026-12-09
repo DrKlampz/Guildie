@@ -486,8 +486,8 @@ end
 
 -- Out of the box every window wears the player's own faction: a red radial glow and the Horde symbol, or a blue one and the
 -- Alliance lion, with flourished gold corners. Anything the player has set themselves wins over this.
-local function FactionLook()
-    local fg = _G.UnitFactionGroup and _G.UnitFactionGroup("player")
+local function FactionLook(force)
+    local fg = force or (_G.UnitFactionGroup and _G.UnitFactionGroup("player"))
     if fg ~= "Horde" and fg ~= "Alliance" then return nil end
     local horde = fg == "Horde"
     return {
@@ -581,6 +581,24 @@ local function Own(id)
         if spec and spec.defaultOn then w.enabled = true end
         L.w[id] = w
     end
+    -- the look is shared by every character, so one saved by an Alliance character must not stick to a Horde one: any part
+    -- that still matches the other faction's out-of-the-box look (untouched by the player) switches to this faction's
+    local fgNow = _G.UnitFactionGroup and _G.UnitFactionGroup("player")
+    if fgNow == "Horde" or fgNow == "Alliance" then
+        local other, mineLook = FactionLook(fgNow == "Horde" and "Alliance" or "Horde"), FactionLook(fgNow)
+        local function Same(a, b)
+            if type(a) ~= type(b) then return false end
+            if type(a) ~= "table" then
+                if type(a) == "number" then return math.abs(a - b) < 0.002 end
+                return a == b
+            end
+            for i = 1, math.max(#a, #b) do if not Same(a[i], b[i]) then return false end end
+            return true
+        end
+        if other and mineLook then for k, v in pairs(other) do if w[k] ~= nil and Same(w[k], v) and not Same(w[k], mineLook[k]) then w[k] = Copy(mineLook[k]) end end end
+    end
+    -- once: an invisible close button was never a choice anyone meant to make; show the plain X
+    if not w.closeFix then w.closeFix = true if w.closeStyle == "none" then w.closeStyle = "plain" end end
     local d = Defaults()
     for k, v in pairs(d) do if w[k] == nil then w[k] = Copy(v) end end
     if spec and spec.defaultOn and not w.defOn then w.defOn = true w.enabled = true end   -- once
