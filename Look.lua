@@ -2278,6 +2278,10 @@ local function MakeRow(parent, id, row, isExtra)
         lbl:SetPoint("LEFT", box, "RIGHT", 8, 0)
         lbl:SetWidth(BW - 50)
         lbl:SetText(row.label)
+        do   -- a long label wraps onto more lines: give the row the room so it does not run into the next one
+            local h = lbl.GetStringHeight and lbl:GetStringHeight() or 0
+            if h and h > 14 then c:SetHeight(math.ceil(h) + 10) end
+        end
         local btn = CreateFrame("Button", nil, c)
         btn:SetAllPoints(c)
         btn:SetScript("OnClick", function() set(not get()) end)
@@ -2289,7 +2293,13 @@ local function MakeRow(parent, id, row, isExtra)
         c:SetHeight(40)
         local lbl = Text(c, 11)
         lbl:SetPoint("TOPLEFT", c, "TOPLEFT", 12, -4)
+        lbl:SetWidth(BW - 90)   -- leave the value its corner
+        lbl:SetJustifyH("LEFT")
         lbl:SetText(row.label)
+        do
+            local h = lbl.GetStringHeight and lbl:GetStringHeight() or 0
+            if h and h > 14 then c:SetHeight(40 + math.ceil(h) - 12) end
+        end
         local val = Text(c, 11, GOLD, "RIGHT")
         val:SetPoint("TOPRIGHT", c, "TOPRIGHT", -14, -4)
         local s = CreateFrame("Slider", nil, c)
