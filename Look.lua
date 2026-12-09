@@ -470,7 +470,7 @@ local function BaseDefaults()
         btnTextColor = { 1, 0.82, 0.2 }, btnGloss = false, btnNoTint = false,
         follow = true, edgeFx = "none", depth = 0, topLight = 0, texScale = 1, flair = "gilded", pulse = false,
         cornerArt = "none", crest = "none", artSize = 40,
-        edgeArt = "none", artEdge = 10, artEdgeGap = 0, banner = "none", divider = "none", watermark = "none", wmAlpha = 0.10, wmX = 0, wmY = 0, wmSize = 62, wmRot = 0, wmFlip = false, artCustom = false, artColor = { 0.88, 0.69, 0.29 },
+        edgeArt = "none", artEdge = 10, artEdgeGap = 0, extraW = 30, extraH = 30, banner = "none", divider = "none", watermark = "none", wmAlpha = 0.10, wmX = 0, wmY = 0, wmSize = 62, wmRot = 0, wmFlip = false, artCustom = false, artColor = { 0.88, 0.69, 0.29 },
         cornerCustom = false, cornerColor = { 0.88, 0.69, 0.29 }, crestCustom = false, crestColor = { 0.88, 0.69, 0.29 }, edgeCustom = false, edgeArtColor = { 0.88, 0.69, 0.29 },
         bannerCustom = false, bannerColor = { 0.88, 0.69, 0.29 }, dividerCustom = false, dividerColor = { 0.88, 0.69, 0.29 }, emblemCustom = false, emblemColor = { 0.88, 0.69, 0.29 }, closeStyle = "default", closeSize = 22, closeColor = { 0.88, 0.69, 0.29 },
         gradMode = "none", gradFlip = false, gradA = { 0.30, 0.18, 0.55 }, gradB = { 0.04, 0.02, 0.10 }, gradAlphaA = 0.9, gradAlphaB = 0.9, gradOver = "over",
@@ -1588,6 +1588,13 @@ local function ApplyOne(spec)
         if not spec.noScale then
             if not frame.lookScale then frame.lookScale = frame:GetScale() or 1 end
             frame:SetScale(math.max(0.4, math.min(2, tonumber(s.scale) or 1)))
+            -- extra room: the window is made wider and taller than the add-on drew it, so its controls have space between them
+            local ew, eh = math.max(0, math.min(400, tonumber(s.extraW) or 0)), math.max(0, math.min(400, tonumber(s.extraH) or 0))
+            local pw, ph = frame.lookExtraW or 0, frame.lookExtraH or 0
+            if (ew ~= pw or eh ~= ph) and not spec.noSize and frame.GetWidth and not (InCombatLockdown and InCombatLockdown() and frame.IsProtected and frame:IsProtected()) then
+                frame:SetSize(frame:GetWidth() - pw + ew, frame:GetHeight() - ph + eh)
+                frame.lookExtraW, frame.lookExtraH = ew, eh
+            end
         end
         if not spec.noAlpha then   -- a window that fades itself (a window that fades in combat) keeps control of its own alpha
             if not frame.lookAlpha then frame.lookAlpha = frame:GetAlpha() or 1 end
@@ -1602,6 +1609,7 @@ local function ApplyOne(spec)
         if bg and bg.lookFx then for _, t in ipairs(bg.lookFx.t) do t:Hide() end end
         Safe(Strip, frame, spec, false)
         if frame.lookScale then frame:SetScale(frame.lookScale) frame.lookScale = nil end
+        if frame.lookExtraW then frame:SetSize(frame:GetWidth() - frame.lookExtraW, frame:GetHeight() - (frame.lookExtraH or 0)) frame.lookExtraW, frame.lookExtraH = nil, nil end
         if frame.lookAlpha then frame:SetAlpha(frame.lookAlpha) frame.lookAlpha = nil end
         if spec.title then
             local fs = spec.title(frame)
@@ -2156,6 +2164,8 @@ local SECTIONS = {
     { id = "use", title = "This window", rows = {
         { key = "enabled", kind = "check", label = "Use a custom look for this window" },
         { key = "scale", kind = "slider", label = "Window size (scale)", min = 0.5, max = 1.8, step = 0.05, fmt = "%.2f" },
+        { key = "extraW", kind = "slider", label = "Extra width (more room between the controls)", min = 0, max = 400, step = 10 },
+        { key = "extraH", kind = "slider", label = "Extra height", min = 0, max = 400, step = 10 },
         { key = "frameAlpha", kind = "slider", label = "See-through (whole window)", min = 0.2, max = 1, step = 0.05, fmt = "%.2f" },
         { key = "lock", kind = "check", label = "Lock the window in place" },
     } },
