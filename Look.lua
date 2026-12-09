@@ -1172,22 +1172,55 @@ local function Art2(bg, s, inset, e, spec, frame)
         local th = Clamp(s.artEdge, 6, 24, 10)
         local gap = Clamp(s.artEdgeGap, 0, 160, 0)   -- room left at each corner so the strips stop short of the corner pieces
         local o = inset + 1
+        -- one strip along an edge, centred, and cut at a whole number of pattern tiles (32 pixels) so the shortened ends finish
+        -- cleanly instead of in the middle of a link
+        local function Span(t, pt, rp, x, y, thick, horiz)
+            t:ClearAllPoints()
+            if gap <= 0 then   -- no gap: the strip runs the whole edge and follows the window when it is resized
+                if horiz then
+                    t:SetPoint(pt == "TOP" and "TOPLEFT" or "BOTTOMLEFT", bg, pt == "TOP" and "TOPLEFT" or "BOTTOMLEFT", o, y)
+                    t:SetPoint(pt == "TOP" and "TOPRIGHT" or "BOTTOMRIGHT", bg, pt == "TOP" and "TOPRIGHT" or "BOTTOMRIGHT", -o, y)
+                    t:SetHeight(thick)
+                else
+                    t:SetPoint(pt == "LEFT" and "TOPLEFT" or "TOPRIGHT", bg, pt == "LEFT" and "TOPLEFT" or "TOPRIGHT", x, -o - th)
+                    t:SetPoint(pt == "LEFT" and "BOTTOMLEFT" or "BOTTOMRIGHT", bg, pt == "LEFT" and "BOTTOMLEFT" or "BOTTOMRIGHT", x, o + th)
+                    t:SetWidth(thick)
+                end
+                return
+            end
+            t:SetPoint(pt, bg, rp, x, y)
+            local list = bg.lookEdges
+            list[#list + 1] = { t = t, horiz = horiz, thick = thick, o = o, th = th, gap = gap }
+        end
+        bg.lookEdges = {}
+        function bg.lookEdgeFit()
+            for _, e in ipairs(bg.lookEdges or {}) do
+                if e.t:IsShown() then
+                    local total = e.horiz and bg:GetWidth() or bg:GetHeight()
+                    local avail = total - 2 * e.o - (e.horiz and 0 or 2 * e.th) - 2 * e.gap
+                    avail = math.max(32, math.floor(avail / 32) * 32)
+                    if e.horiz then e.t:SetSize(avail, e.thick) else e.t:SetSize(e.thick, avail) end
+                end
+            end
+        end
+        if not bg.lookEdgeHook and bg.HookScript then bg.lookEdgeHook = true bg:HookScript("OnSizeChanged", function() if bg.lookEdgeFit then bg.lookEdgeFit() end end) end
         local top = Tex("eT", "OVERLAY", 1)
         top:SetTexture(m .. "Art_Edge_" .. ea .. "_h")
-        top:SetPoint("TOPLEFT", bg, "TOPLEFT", o + gap, -o) top:SetPoint("TOPRIGHT", bg, "TOPRIGHT", -o - gap, -o) top:SetHeight(th)
+        Span(top, "TOP", "TOP", 0, -o, th, true)
         pcall(top.SetHorizTile, top, true) top:Show()
         local bot = Tex("eB", "OVERLAY", 1)
         bot:SetTexture(m .. "Art_Edge_" .. ea .. "_h") bot:SetTexCoord(0, 1, 1, 0)
-        bot:SetPoint("BOTTOMLEFT", bg, "BOTTOMLEFT", o + gap, o) bot:SetPoint("BOTTOMRIGHT", bg, "BOTTOMRIGHT", -o - gap, o) bot:SetHeight(th)
+        Span(bot, "BOTTOM", "BOTTOM", 0, o, th, true)
         pcall(bot.SetHorizTile, bot, true) bot:Show()
         local lf = Tex("eL", "OVERLAY", 1)
         lf:SetTexture(m .. "Art_Edge_" .. ea .. "_v")
-        lf:SetPoint("TOPLEFT", bg, "TOPLEFT", o, -o - th - gap) lf:SetPoint("BOTTOMLEFT", bg, "BOTTOMLEFT", o, o + th + gap) lf:SetWidth(th)
+        Span(lf, "LEFT", "LEFT", o, 0, th, false)
         pcall(lf.SetVertTile, lf, true) lf:Show()
         local rt = Tex("eR", "OVERLAY", 1)
         rt:SetTexture(m .. "Art_Edge_" .. ea .. "_v") rt:SetTexCoord(1, 0, 0, 1)
-        rt:SetPoint("TOPRIGHT", bg, "TOPRIGHT", -o, -o - th - gap) rt:SetPoint("BOTTOMRIGHT", bg, "BOTTOMRIGHT", -o, o + th + gap) rt:SetWidth(th)
+        Span(rt, "RIGHT", "RIGHT", -o, 0, th, false)
         pcall(rt.SetVertTile, rt, true) rt:Show()
+        if gap > 0 then bg.lookEdgeFit() end
     end
 
     -- a banner behind the title text
