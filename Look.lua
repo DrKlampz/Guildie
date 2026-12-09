@@ -2702,6 +2702,7 @@ local function Build()
     local sub = Text(win, 11, DIM)
     sub:SetPoint("LEFT", t, "RIGHT", 8, -1)
     sub:SetText(cfg.options and "options and look" or "look and feel")
+    if cfg.dock then sub:Hide() end   -- the Options and Look tabs at the top right say the same and would sit on top of it
     local x = CreateFrame("Button", nil, win, "UIPanelCloseButton")
     x:SetPoint("TOPRIGHT", 2, 2)
     win.closeBtn = x
