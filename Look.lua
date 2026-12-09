@@ -1191,27 +1191,49 @@ local function Art2(bg, s, inset, e, spec, frame)
                 return
             end
             t:SetPoint(pt, bg, rp, x, y)
-            -- a strip that stops short wears an ornament at each end, so both ends look finished
-            for k = 0, 1 do
-                capN = capN + 1
-                local cp = Tex("eC" .. capN, "OVERLAY", 2)
-                -- the end piece is the chosen edge style itself, drawn bigger, so every style ends in its own pattern
-                cp:SetTexture(m .. "Art_Edge_" .. ea .. (horiz and "_h" or "_v"))
-                if horiz then cp:SetSize(thick * 5, thick * 2.4) else cp:SetSize(thick * 2.4, thick * 5) end
-                cp:SetPoint("CENTER", t, horiz and (k == 0 and "LEFT" or "RIGHT") or (k == 0 and "TOP" or "BOTTOM"), 0, 0)
-                cp:Show()
-            end
             local list = bg.lookEdges
             list[#list + 1] = { t = t, horiz = horiz, thick = thick, o = o, th = th, gap = gap }
         end
         bg.lookEdges = {}
+        local ec = PCol(s, "edge", e)
+        -- a strip that stops short fades out towards both ends, in its own pattern, so it tapers off instead of being cut
+        local function GradV(t, r, g, b, bottomA, topA)
+            if t.SetGradient and CreateColor then pcall(t.SetGradient, t, "VERTICAL", CreateColor(r, g, b, bottomA), CreateColor(r, g, b, topA))
+            elseif t.SetGradientAlpha then pcall(t.SetGradientAlpha, t, "VERTICAL", r, g, b, bottomA, r, g, b, topA) end
+        end
         function bg.lookEdgeFit()
-            for _, e in ipairs(bg.lookEdges or {}) do
-                if e.t:IsShown() then
-                    local total = e.horiz and bg:GetWidth() or bg:GetHeight()
-                    local avail = total - 2 * e.o - (e.horiz and 0 or 2 * e.th) - 2 * e.gap
+            for _, en in ipairs(bg.lookEdges or {}) do
+                if en.t:IsShown() then
+                    local total = en.horiz and bg:GetWidth() or bg:GetHeight()
+                    local avail = total - 2 * en.o - (en.horiz and 0 or 2 * en.th) - 2 * en.gap
                     avail = math.max(32, math.floor(avail / 32) * 32)
-                    if e.horiz then e.t:SetSize(avail, e.thick) else e.t:SetSize(e.thick, avail) end
+                    local F = (avail >= 160) and 64 or 0
+                    local mainLen = avail - 2 * F
+                    if en.horiz then en.t:SetSize(mainLen, en.thick) else en.t:SetSize(en.thick, mainLen) end
+                    for k = 1, 2 do
+                        local f = en["f" .. k]
+                        if F > 0 then
+                            if not f then
+                                capN = capN + 1
+                                f = Tex("eC" .. capN, "OVERLAY", 1)
+                                f:SetTexture(m .. "Art_Edge_" .. ea .. (en.horiz and "_h" or "_v"))
+                                f:SetTexCoord(en.t:GetTexCoord())
+                                if en.horiz then pcall(f.SetHorizTile, f, true) else pcall(f.SetVertTile, f, true) end
+                                en["f" .. k] = f
+                            end
+                            f:ClearAllPoints()
+                            if en.horiz then
+                                f:SetSize(F, en.thick)
+                                if k == 1 then f:SetPoint("RIGHT", en.t, "LEFT", 0, 0) else f:SetPoint("LEFT", en.t, "RIGHT", 0, 0) end
+                                Grad(f, ec[1], ec[2], ec[3], k == 1 and 0 or 1, k == 1 and 1 or 0)
+                            else
+                                f:SetSize(en.thick, F)
+                                if k == 1 then f:SetPoint("BOTTOM", en.t, "TOP", 0, 0) else f:SetPoint("TOP", en.t, "BOTTOM", 0, 0) end
+                                GradV(f, ec[1], ec[2], ec[3], k == 1 and 1 or 0, k == 1 and 0 or 1)
+                            end
+                            f:Show()
+                        elseif f then f:Hide() end
+                    end
                 end
             end
         end
