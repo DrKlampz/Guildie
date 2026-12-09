@@ -1195,10 +1195,9 @@ local function Art2(bg, s, inset, e, spec, frame)
             for k = 0, 1 do
                 capN = capN + 1
                 local cp = Tex("eC" .. capN, "OVERLAY", 2)
-                local dvn = (s.divider and s.divider ~= "none") and s.divider or "diamond"
-                cp:SetTexture(m .. "Art_Divider_" .. dvn)
-                local cs = thick + 5
-                if horiz then cp:SetSize(cs * 3.2, cs) else cp:SetSize(cs, cs * 3.2) cp:SetTexCoord(0, 1, 1, 1, 0, 0, 1, 0) end
+                -- the end piece is the chosen edge style itself, drawn bigger, so every style ends in its own pattern
+                cp:SetTexture(m .. "Art_Edge_" .. ea .. (horiz and "_h" or "_v"))
+                if horiz then cp:SetSize(thick * 5, thick * 2.4) else cp:SetSize(thick * 2.4, thick * 5) end
                 cp:SetPoint("CENTER", t, horiz and (k == 0 and "LEFT" or "RIGHT") or (k == 0 and "TOP" or "BOTTOM"), 0, 0)
                 cp:Show()
             end
