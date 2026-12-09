@@ -470,7 +470,7 @@ local function BaseDefaults()
         btnTextColor = { 1, 0.82, 0.2 }, btnGloss = false, btnNoTint = false,
         follow = true, edgeFx = "none", depth = 0, topLight = 0, texScale = 1, flair = "gilded", pulse = false,
         cornerArt = "none", crest = "none", artSize = 40,
-        edgeArt = "none", artEdge = 10, banner = "none", divider = "none", watermark = "none", wmAlpha = 0.10, wmX = 0, wmY = 0, wmSize = 62, wmRot = 0, wmFlip = false, artCustom = false, artColor = { 0.88, 0.69, 0.29 },
+        edgeArt = "none", artEdge = 10, artEdgeGap = 0, banner = "none", divider = "none", watermark = "none", wmAlpha = 0.10, wmX = 0, wmY = 0, wmSize = 62, wmRot = 0, wmFlip = false, artCustom = false, artColor = { 0.88, 0.69, 0.29 },
         cornerCustom = false, cornerColor = { 0.88, 0.69, 0.29 }, crestCustom = false, crestColor = { 0.88, 0.69, 0.29 }, edgeCustom = false, edgeArtColor = { 0.88, 0.69, 0.29 },
         bannerCustom = false, bannerColor = { 0.88, 0.69, 0.29 }, dividerCustom = false, dividerColor = { 0.88, 0.69, 0.29 }, emblemCustom = false, emblemColor = { 0.88, 0.69, 0.29 }, closeStyle = "default", closeSize = 22, closeColor = { 0.88, 0.69, 0.29 },
         gradMode = "none", gradFlip = false, gradA = { 0.30, 0.18, 0.55 }, gradB = { 0.04, 0.02, 0.10 }, gradAlphaA = 0.9, gradAlphaB = 0.9, gradOver = "over",
@@ -1170,22 +1170,23 @@ local function Art2(bg, s, inset, e, spec, frame)
     local ea = s.edgeArt or "none"
     if ea ~= "none" then
         local th = Clamp(s.artEdge, 6, 24, 10)
+        local gap = Clamp(s.artEdgeGap, 0, 160, 0)   -- room left at each corner so the strips stop short of the corner pieces
         local o = inset + 1
         local top = Tex("eT", "OVERLAY", 1)
         top:SetTexture(m .. "Art_Edge_" .. ea .. "_h")
-        top:SetPoint("TOPLEFT", bg, "TOPLEFT", o, -o) top:SetPoint("TOPRIGHT", bg, "TOPRIGHT", -o, -o) top:SetHeight(th)
+        top:SetPoint("TOPLEFT", bg, "TOPLEFT", o + gap, -o) top:SetPoint("TOPRIGHT", bg, "TOPRIGHT", -o - gap, -o) top:SetHeight(th)
         pcall(top.SetHorizTile, top, true) top:Show()
         local bot = Tex("eB", "OVERLAY", 1)
         bot:SetTexture(m .. "Art_Edge_" .. ea .. "_h") bot:SetTexCoord(0, 1, 1, 0)
-        bot:SetPoint("BOTTOMLEFT", bg, "BOTTOMLEFT", o, o) bot:SetPoint("BOTTOMRIGHT", bg, "BOTTOMRIGHT", -o, o) bot:SetHeight(th)
+        bot:SetPoint("BOTTOMLEFT", bg, "BOTTOMLEFT", o + gap, o) bot:SetPoint("BOTTOMRIGHT", bg, "BOTTOMRIGHT", -o - gap, o) bot:SetHeight(th)
         pcall(bot.SetHorizTile, bot, true) bot:Show()
         local lf = Tex("eL", "OVERLAY", 1)
         lf:SetTexture(m .. "Art_Edge_" .. ea .. "_v")
-        lf:SetPoint("TOPLEFT", bg, "TOPLEFT", o, -o - th) lf:SetPoint("BOTTOMLEFT", bg, "BOTTOMLEFT", o, o + th) lf:SetWidth(th)
+        lf:SetPoint("TOPLEFT", bg, "TOPLEFT", o, -o - th - gap) lf:SetPoint("BOTTOMLEFT", bg, "BOTTOMLEFT", o, o + th + gap) lf:SetWidth(th)
         pcall(lf.SetVertTile, lf, true) lf:Show()
         local rt = Tex("eR", "OVERLAY", 1)
         rt:SetTexture(m .. "Art_Edge_" .. ea .. "_v") rt:SetTexCoord(1, 0, 0, 1)
-        rt:SetPoint("TOPRIGHT", bg, "TOPRIGHT", -o, -o - th) rt:SetPoint("BOTTOMRIGHT", bg, "BOTTOMRIGHT", -o, o + th) rt:SetWidth(th)
+        rt:SetPoint("TOPRIGHT", bg, "TOPRIGHT", -o, -o - th - gap) rt:SetPoint("BOTTOMRIGHT", bg, "BOTTOMRIGHT", -o, o + th + gap) rt:SetWidth(th)
         pcall(rt.SetVertTile, rt, true) rt:Show()
     end
 
@@ -2110,6 +2111,7 @@ local SECTIONS = {
         { key = "edgeArt", kind = "cycle", label = "Ornament along the edges", values = { "none", "rope", "chain", "beads", "runes", "vine", "spikes", "flame", "ice", "bolt", "wisp", "thorn", "feather", "wave", "fret", "cloud", "knot", "scroll", "flourish", "geo", "pcb", "pins" },
           names = { none = "None", rope = "Rope", chain = "Chain", beads = "Beads", runes = "Runes", vine = "Vine", spikes = "Spikes", flame = "Flames", ice = "Icicles", bolt = "Lightning", wisp = "Wisps", thorn = "Thorns", feather = "Feathers", wave = "Waves", fret = "Fret", cloud = "Cloud", knot = "Celtic", scroll = "Scroll", flourish = "Flourish", geo = "Zigzag", pcb = "Circuit", pins = "Pins" } },
         { key = "artEdge", kind = "slider", label = "Edge ornament thickness", min = 6, max = 24, step = 1 },
+        { key = "artEdgeGap", kind = "slider", label = "Edge ornament gap at the corners (shorter strips)", min = 0, max = 160, step = 2 },
         { key = "cornerArt", kind = "cycle", label = "Corner pieces", values = { "none", "filigree", "vine", "rune", "plate", "arcane", "spike", "warrior_1", "warrior_2", "warrior_3", "paladin_1", "paladin_2", "paladin_3", "hunter_1", "hunter_2", "hunter_3", "rogue_1", "rogue_2", "rogue_3", "priest_1", "priest_2", "priest_3", "shaman_1", "shaman_2", "shaman_3", "mage_1", "mage_2", "mage_3", "warlock_1", "warlock_2", "warlock_3", "druid_1", "druid_2", "druid_3", "fret_1", "fret_2", "fret_3", "cloud_1", "cloud_2", "cloud_3", "knot_1", "knot_2", "knot_3", "knot_4", "knot_5", "scroll_1", "scroll_2", "scroll_3", "scroll_4", "scroll_5", "flourish_1", "flourish_2", "flourish_3", "flourish_4", "geo_1", "geo_2", "geo_3", "geo_4", "pcb_1", "pcb_2", "pcb_3" },
           names = { none = "None", filigree = "Filigree", vine = "Vines", rune = "Runes", plate = "Iron plates", arcane = "Sigil", spike = "Spikes", warrior_1 = "Warrior: Arms", warrior_2 = "Warrior: Fury", warrior_3 = "Warrior: Prot", paladin_1 = "Paladin: Holy", paladin_2 = "Paladin: Prot", paladin_3 = "Paladin: Ret", hunter_1 = "Hunter: BM", hunter_2 = "Hunter: MM", hunter_3 = "Hunter: Surv", rogue_1 = "Rogue: Assn", rogue_2 = "Rogue: Combat", rogue_3 = "Rogue: Sub", priest_1 = "Priest: Disc", priest_2 = "Priest: Holy", priest_3 = "Priest: Shadow", shaman_1 = "Shaman: Ele", shaman_2 = "Shaman: Enh", shaman_3 = "Shaman: Resto", mage_1 = "Mage: Arcane", mage_2 = "Mage: Fire", mage_3 = "Mage: Frost", warlock_1 = "Warlock: Aff", warlock_2 = "Warlock: Demo", warlock_3 = "Warlock: Destro", druid_1 = "Druid: Balance", druid_2 = "Druid: Feral", druid_3 = "Druid: Resto", fret_1 = "Fret: Spiral", fret_2 = "Fret: Lattice", fret_3 = "Fret: Steps", cloud_1 = "Cloud: Spirals", cloud_2 = "Cloud: Scales", cloud_3 = "Cloud: Lobes", knot_1 = "Celtic: Plait", knot_2 = "Celtic: Trefoil", knot_3 = "Celtic: Rings", knot_4 = "Celtic: Star", knot_5 = "Celtic: Weave", scroll_1 = "Scroll: Acanthus", scroll_2 = "Scroll: Volutes", scroll_3 = "Scroll: Bud", scroll_4 = "Scroll: Lyre", scroll_5 = "Scroll: Fan", flourish_1 = "Flourish: Blossom", flourish_2 = "Flourish: Vine", flourish_3 = "Flourish: Whiplash", flourish_4 = "Flourish: Beaded", geo_1 = "Geo: Mitre", geo_2 = "Geo: Triangle", geo_3 = "Geo: Notched", geo_4 = "Geo: Bracket", pcb_1 = "Circuit: Chip", pcb_2 = "Circuit: Resistor", pcb_3 = "Circuit: Heatsink" } },
         { key = "crest", kind = "cycle", label = "Crest above the top edge", values = { "none", "wings", "gem", "scroll", "crown", "horns", "crescent", "skull", "warrior_1", "warrior_2", "warrior_3", "paladin_1", "paladin_2", "paladin_3", "hunter_1", "hunter_2", "hunter_3", "rogue_1", "rogue_2", "rogue_3", "priest_1", "priest_2", "priest_3", "shaman_1", "shaman_2", "shaman_3", "mage_1", "mage_2", "mage_3", "warlock_1", "warlock_2", "warlock_3", "druid_1", "druid_2", "druid_3", "fret_1", "fret_2", "cloud_1", "cloud_2", "knot_1", "knot_2", "scroll_1", "scroll_2", "flourish_1", "flourish_2", "geo_1", "geo_2", "pcb_1", "pcb_2" },
