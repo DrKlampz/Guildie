@@ -3,7 +3,7 @@
 -- the add-on's own files, actions the game blocked, and problems the add-on reports itself.
 -- Read it with /issues, or Ctrl+click an add-on's minimap button. Nothing is sent anywhere.
 local ADDON, NS = ...
-local VERSION = 6
+local VERSION = 7
 local DB_GLOBAL = "GuildieDB"        -- the add-on's SavedVariables table; the log lives inside it
 local MAX_ENTRIES = 60
 local MAX_LEN = 500
@@ -197,21 +197,93 @@ if not D or (D.v or 0) < VERSION then
             D.InstallHandler()                       -- an add-on loaded after us may have replaced the handler
             if event == "PLAYER_LOGIN" then
                 C_Timer.After(6, function()
+                    local parts, total = {}, 0
                     for _, n in ipairs(D.order) do
                         local list = D.List(n)
                         local _, db = Buffer(n)
                         local seen = (type(db) == "table" and db.issueSeen) or 0
                         local fresh = 0
                         for _, e in ipairs(list) do if (e.last or 0) > seen and e.kind ~= "note" then fresh = fresh + 1 end end
-                        if fresh > 0 then
-                            print(("|cffff8844%s:|r %d issue%s logged. Type |cffffd100/issues|r to read %s."):format(n, fresh,
-                                fresh == 1 and "" or "s", fresh == 1 and "it" or "them"))
-                        end
+                        if fresh > 0 then parts[#parts + 1] = ("%s %d"):format(n, fresh) total = total + fresh end
+                    end
+                    if total > 0 and not D.loginSaid then
+                        D.loginSaid = true       -- one line for all of the add-ons, said once however many of them are installed
+                        print(("|cffff8844Add-on health:|r %d new issue%s (%s). Type |cffffd100/issues|r to see them all in one window."):format(total, total == 1 and "" or "s", table.concat(parts, ", ")))
                     end
                 end)
             end
         end
     end)
+
+    -----------------------------------------------------------------------
+    -- Health overview: every one of the add-ons in one list
+    -----------------------------------------------------------------------
+    D.results = D.results or {}
+    local function Counts(n)
+        local lua, blocked, warn = 0, 0, 0
+        for _, e in ipairs(D.List(n)) do
+            local k = e.n or 1
+            if e.kind == "lua" then lua = lua + k elseif e.kind == "blocked" then blocked = blocked + k elseif e.kind == "warn" then warn = warn + k end
+        end
+        return lua, blocked, warn
+    end
+    -- add-ons by this author that are installed but do not report here (or did not load)
+    local function Others()
+        local out = {}
+        local info = (C_AddOns and C_AddOns.GetAddOnInfo) or GetAddOnInfo
+        local num = (C_AddOns and C_AddOns.GetNumAddOns and C_AddOns.GetNumAddOns()) or (GetNumAddOns and GetNumAddOns()) or 0
+        local meta = (C_AddOns and C_AddOns.GetAddOnMetadata) or GetAddOnMetadata
+        local loaded = (C_AddOns and C_AddOns.IsAddOnLoaded) or IsAddOnLoaded
+        if not (info and meta) then return out end
+        for i = 1, num do
+            local a = info(i)
+            local name = type(a) == "table" and a.name or a
+            if type(name) == "string" and not D.addons[name] then
+                local okA, author = pcall(meta, name, "Author")
+                if okA and author == "David" then
+                    local okV, ver = pcall(meta, name, "Version")
+                    out[#out + 1] = { name = name, version = okV and ver or "?", loaded = loaded and loaded(name) and true or false }
+                end
+            end
+        end
+        return out
+    end
+    function D.HealthText()
+        local lines, bad, total = {}, 0, 0
+        for _, n in ipairs(D.order) do
+            total = total + 1
+            local reg = D.addons[n]
+            local lua, blocked, warn = Counts(n)
+            local r = D.results[n]
+            local parts = {}
+            if lua > 0 then parts[#parts + 1] = lua .. " error" .. (lua == 1 and "" or "s") end
+            if blocked > 0 then parts[#parts + 1] = blocked .. " blocked action" .. (blocked == 1 and "" or "s") end
+            if warn > 0 then parts[#parts + 1] = warn .. " warning" .. (warn == 1 and "" or "s") end
+            if #parts == 0 then parts[1] = "no problems logged" end
+            local status = (lua + blocked + warn > 0) and "CHECK" or "OK"
+            local tline
+            if not r then tline = "checks not run yet"
+            else
+                tline = ("checks %d passed, %d failed"):format(r.pass, r.fail)
+                if r.fail > 0 then status = "CHECK" end
+            end
+            if status == "CHECK" then bad = bad + 1 end
+            lines[#lines + 1] = ("[%s]  %s %s  -  %s; %s"):format(status, n, tostring(reg.version or "?"), table.concat(parts, ", "), tline)
+            if r and r.failed then for _, f in ipairs(r.failed) do lines[#lines + 1] = "         failed: " .. f end end
+        end
+        local others = Others()
+        local head = {
+            ("Health of %d add-on%s: %d fine, %d need a look.  Game build %s."):format(total, total == 1 and "" or "s", total - bad, bad, tostring(select(2, GetBuildInfo()))),
+            "Press Run checks to test every add-on at once. Nothing here is sent anywhere.", "" }
+        if #others > 0 then
+            lines[#lines + 1] = ""
+            lines[#lines + 1] = "Installed but not reporting here:"
+            for _, o in ipairs(others) do
+                lines[#lines + 1] = ("[%s]  %s %s  -  %s"):format(o.loaded and "OK" or "OFF", o.name, o.version, o.loaded and "loaded, has no issue log" or "not loaded (disabled or failed to load)")
+            end
+        end
+        return table.concat(head, "\n") .. table.concat(lines, "\n")
+    end
 
     -----------------------------------------------------------------------
     -- Viewer window
@@ -236,7 +308,7 @@ if not D or (D.v or 0) < VERSION then
 
         local title = win:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
         title:SetPoint("TOPLEFT", 14, -12)
-        title:SetText("Issue log")
+        title:SetText("Add-on health and issues")
         local close = CreateFrame("Button", nil, win, "UIPanelCloseButton")
         close:SetPoint("TOPRIGHT", 2, 2)
 
@@ -254,6 +326,7 @@ if not D or (D.v or 0) < VERSION then
         end)
         sf:SetScrollChild(eb)
         win.eb = eb
+        win.sf = sf
 
         local function Btn(label, w, x, fn)
             local b = CreateFrame("Button", nil, win, "UIPanelButtonTemplate")
@@ -262,7 +335,7 @@ if not D or (D.v or 0) < VERSION then
         end
         Btn("Copy all", 90, 14, function() eb:SetFocus() eb:HighlightText() end)
         Btn("Clear", 80, 112, function() D.Clear(current) end)
-        Btn("Run tests", 100, 200, function() D.RunTests(current) end)
+        Btn("Run checks", 100, 200, function() D.RunTests(current) end)
         win.notesBtn = Btn("Notes", 90, 308, function() D.view = (D.view == "notes") and nil or "notes" D.Refresh() end)
         win.discordBtn = Btn("Copy for Discord", 130, 436, function()
             D.view = "discord" D.Refresh() eb:SetFocus() eb:HighlightText()
@@ -280,8 +353,8 @@ if not D or (D.v or 0) < VERSION then
 
     function D.Refresh()
         if not win or not win:IsShown() then return end
-        local x = 14
-        local names = { false }
+        local x, row = 14, 0
+        local names = { "health", false }
         for _, n in ipairs(D.order) do names[#names + 1] = n end
         for i, n in ipairs(names) do
             local b = win.tabs[i]
@@ -290,17 +363,23 @@ if not D or (D.v or 0) < VERSION then
                 b:SetHeight(20)
                 win.tabs[i] = b
             end
-            local label = n and ("%s (%d)"):format(n, D.Count(n)) or "All"
+            local label = (n == "health") and "Health" or (n and ("%s (%d)"):format(n, D.Count(n)) or "All issues")
             b:SetText(label)
-            b:SetWidth(math.max(50, 14 + 7 * #label))
-            b:ClearAllPoints() b:SetPoint("TOPLEFT", x, -42)
-            x = x + b:GetWidth() + 4
-            b:SetScript("OnClick", function() D.view = nil current = n or nil D.Refresh() end)
+            local w = math.max(50, 14 + 7 * #label)
+            b:SetWidth(w)
+            if x + w > 676 then x = 14 row = row + 1 end
+            b:ClearAllPoints() b:SetPoint("TOPLEFT", x, -42 - row * 23)
+            x = x + w + 4
+            b:SetScript("OnClick", function()
+                if n == "health" then D.view = "health" current = nil else D.view = nil current = n or nil end
+                D.Refresh()
+            end)
             b:Show()
         end
         for i = #names + 1, #win.tabs do win.tabs[i]:Hide() end
+        if win.sf then win.sf:SetPoint("TOPLEFT", 14, -72 - row * 23) end
         if win.notesBtn then win.notesBtn:SetText(D.view == "notes" and "Back to issues" or ("Notes (%d)"):format(D.NoteCount(current))) win.notesBtn:SetWidth(D.view == "notes" and 120 or 90) end
-        win.text = (D.view == "tests" and D.testText) or (D.view == "discord" and D.DiscordText(current)) or D.Text(current, D.view == "notes")
+        win.text = (D.view == "health" and D.HealthText()) or (D.view == "tests" and D.testText) or (D.view == "discord" and D.DiscordText(current)) or D.Text(current, D.view == "notes")
         win.eb:SetText(win.text)
         win.eb:SetCursorPosition(0)
     end
@@ -309,7 +388,7 @@ if not D or (D.v or 0) < VERSION then
         if not win then Build() end
         if win:IsShown() and (name == nil or name == current) then win:Hide() return end
         current = name
-        D.view = nil
+        D.view = (name == nil) and "health" or nil
         win:Show()
         D.Refresh()
     end
@@ -320,6 +399,8 @@ if not D or (D.v or 0) < VERSION then
         local out, pass, fail = {}, 0, 0
         for _, n in ipairs(names) do
             local list = D.tests[n]
+            local rec = { pass = 0, fail = 0, failed = {} }
+            D.results[n] = rec
             if list then
                 out[#out + 1] = "== " .. n .. " tests"
                 for _, t in ipairs(list) do
@@ -329,7 +410,7 @@ if not D or (D.v or 0) < VERSION then
                     elseif res == true then status = "PASS"
                     elseif res == "info" then status = "INFO"
                     else status = "FAIL" end
-                    if status == "PASS" then pass = pass + 1 elseif status == "FAIL" then fail = fail + 1 end
+                    if status == "PASS" then pass = pass + 1 rec.pass = rec.pass + 1 elseif status == "FAIL" then fail = fail + 1 rec.fail = rec.fail + 1 rec.failed[#rec.failed + 1] = t.name .. (detail and (" - " .. tostring(detail)) or "") end
                     out[#out + 1] = ("  [%s] %s%s"):format(status, t.name, detail and (" - " .. tostring(detail)) or "")
                     if status == "FAIL" then D.Add(n, "warn", "test failed", t.name .. (detail and (": " .. tostring(detail)) or "")) end
                 end
@@ -338,12 +419,12 @@ if not D or (D.v or 0) < VERSION then
         end
         out[#out + 1] = ("%d passed, %d failed. Game build %s."):format(pass, fail, tostring(select(2, GetBuildInfo())))
         D.testText = table.concat(out, "\n")
-        D.view = "tests"
+        D.view = name and "tests" or "health"
         current = name
         if not win then Build() end
         win:Show()
         D.Refresh()
-        print(("|cffff8844Issue log:|r tests done, %d passed, %d failed. Results are in the /issues window."):format(pass, fail))
+        print(("|cffff8844Add-on health:|r checks done, %d passed, %d failed. Results are in the /issues window."):format(pass, fail))
     end
 
     SLASH_DAVIDISSUES1 = "/issues"
