@@ -2868,6 +2868,9 @@ function Look.Setup(c)
         take = ShareTake,
         seed = ShareSeed,
         profile = function(name) ProfileUse(name, true) end,
+        open = function() Look.OpenOptions() end,
+        seen = function() local db = cfg.db and cfg.db() return db and db.welcomeSeen end,
+        setSeen = function() local db = cfg.db and cfg.db() if db then db.welcomeSeen = true end end,
     }
     if c.slash then
         local key = "LOOK" .. tostring(c.title):upper()
@@ -2896,5 +2899,109 @@ function Look.Setup(c)
         if _G.C_Timer and _G.C_Timer.After then
             _G.C_Timer.After(1.5, function() if ShareOn() then Safe(ShareElect) Safe(SharePull) end end)
         end
+    end)
+end
+
+---------------------------------------------------------------------------
+-- One welcome for a new player that covers every one of these add-ons at once (the first copy of this file to load
+-- builds it; the rest do nothing). It opens once on a fresh install, never again after "Got it", and /myaddons shows it any time.
+---------------------------------------------------------------------------
+if not _G.AddonWelcome then
+    local W = {}
+    _G.AddonWelcome = W
+    local meta = (_G.C_AddOns and _G.C_AddOns.GetAddOnMetadata) or _G.GetAddOnMetadata
+    local info = (_G.C_AddOns and _G.C_AddOns.GetAddOnInfo) or _G.GetAddOnInfo
+    local numAddons = (_G.C_AddOns and _G.C_AddOns.GetNumAddOns) or _G.GetNumAddOns
+
+    local function Mine()
+        local out = {}
+        if not (meta and info and numAddons) then return out end
+        for i = 1, numAddons() do
+            local a = info(i)
+            local name = type(a) == "table" and a.name or a
+            if type(name) == "string" then
+                local ok, author = pcall(meta, name, "Author")
+                if ok and author == "David" then
+                    local _, notes = pcall(meta, name, "Notes")
+                    local _, ver = pcall(meta, name, "Version")
+                    notes = tostring(notes or ""):gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", "")
+                    local first = notes:match("^(.-%.)%s") or notes:match("^(.-%.)$") or notes
+                    if #first > 150 then first = first:sub(1, 147) .. "..." end
+                    local isLoaded = _G.IsAddOnLoaded or (_G.C_AddOns and _G.C_AddOns.IsAddOnLoaded)
+                    if not isLoaded or isLoaded(name) then out[#out + 1] = { name = name, note = first } end
+                end
+            end
+        end
+        table.sort(out, function(x, y) return x.name < y.name end)
+        return out
+    end
+
+    local function Each(fn) for _, e in pairs(Hub.m) do pcall(fn, e) end end
+
+    local win
+    local function Build()
+        win = CreateFrame("Frame", "AddonWelcomeFrame", UIParent, "BackdropTemplate")
+        win:SetSize(560, 480) win:SetPoint("CENTER") win:SetFrameStrata("DIALOG")
+        win:SetMovable(true) win:EnableMouse(true) win:SetClampedToScreen(true)
+        win:RegisterForDrag("LeftButton")
+        win:SetScript("OnDragStart", win.StartMoving) win:SetScript("OnDragStop", win.StopMovingOrSizing)
+        if win.SetBackdrop then
+            win:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8X8", edgeFile = "Interface\\Buttons\\WHITE8X8", edgeSize = 1 })
+            win:SetBackdropColor(0.06, 0.06, 0.08, 0.97) win:SetBackdropBorderColor(0.9, 0.7, 0.3, 0.8)
+        end
+        win:Hide()
+        tinsert(UISpecialFrames, "AddonWelcomeFrame")
+        local t = win:CreateFontString(nil, "OVERLAY", "GameFontNormalHuge")
+        t:SetPoint("TOPLEFT", 18, -16) t:SetText("Welcome")
+        local x = CreateFrame("Button", nil, win, "UIPanelCloseButton") x:SetPoint("TOPRIGHT", 2, 2)
+        local body = win:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
+        body:SetPoint("TOPLEFT", 18, -52) body:SetWidth(520) body:SetJustifyH("LEFT") body:SetSpacing(3)
+        win.body = body
+        local function Btn(label, w, anchor, ox, fn)
+            local b = CreateFrame("Button", nil, win, "UIPanelButtonTemplate")
+            b:SetSize(w, 24) b:SetPoint(anchor, ox, 16) b:SetText(label) b:SetScript("OnClick", fn)
+            return b
+        end
+        Btn("Show me the options", 160, "BOTTOMLEFT", 18, function()
+            local m = Hub.m["Baggie"]
+            if m and m.open then m.open() else Each(function(e) if e.open and not W.opened then W.opened = true e.open() end end) W.opened = nil end
+        end)
+        Btn("Got it, do not show again", 190, "BOTTOMRIGHT", -18, function() Each(function(e) if e.setSeen then e.setSeen() end end) win:Hide() end)
+        Btn("Later", 70, "BOTTOMRIGHT", -218, function() win:Hide() end)
+    end
+
+    function W.Show()
+        if not win then Build() end
+        local lines = {
+            "Thanks for installing. These add-ons were made to work as a set, so you only have to learn this once:",
+            "",
+            "|cffffd100One options menu.|r Every add-on has a button on the minimap, and every add-on's window has an |cffffd100Options and looks|r button. They all open the same kind of menu: pick a theme, change colors, fonts, artwork and corners, and move things around. Press |cffffd100Show me the options|r below to see it in Baggie. The rest work the same way.",
+            "",
+            "|cffffd100One look for everything.|r Changing the look in one add-on changes them all, so they match. You can switch this off with the sync box in the options menu.",
+            "",
+            "|cffffd100One health window.|r Type |cffffd100/issues|r to see whether any add-on has had a problem, and to run a quick check on all of them at once.",
+            "",
+            "|cffffd100Your add-ons installed right now:|r",
+        }
+        for _, a in ipairs(Mine()) do lines[#lines + 1] = ("|cffffd100%s|r  -  %s"):format(a.name, a.note ~= "" and a.note or "") end
+        lines[#lines + 1] = ""
+        lines[#lines + 1] = "Type |cffffd100/myaddons|r any time to read this again."
+        win.body:SetText(table.concat(lines, "\n"))
+        win:SetHeight(math.min(700, 150 + win.body:GetStringHeight() + 30))
+        win:Show()
+    end
+
+    _G.SLASH_MYADDONSWELCOME1 = "/myaddons"
+    _G.SlashCmdList.MYADDONSWELCOME = function() W.Show() end
+
+    local f = CreateFrame("Frame")
+    f:RegisterEvent("PLAYER_LOGIN")
+    f:SetScript("OnEvent", function()
+        _G.C_Timer.After(8, function()
+            if _G.UnitAffectingCombat and _G.UnitAffectingCombat("player") then return end
+            local any, seen = false, false
+            Each(function(e) any = true if e.seen and e.seen() then seen = true end end)
+            if any and not seen then W.Show() end
+        end)
     end)
 end
