@@ -880,7 +880,8 @@ local function PCol(s, part, e)
     return e
 end
 local PART_OF = { eT = "edge", eB = "edge", eL = "edge", eR = "edge", bM = "banner", bL = "banner", bR = "banner",
-                  dC = "divider", dL = "divider", dR = "divider", wm = "emblem" }
+                  dC = "divider", dL = "divider", dR = "divider", wm = "emblem",
+                  eC1 = "edge", eC2 = "edge", eC3 = "edge", eC4 = "edge", eC5 = "edge", eC6 = "edge", eC7 = "edge", eC8 = "edge" }
 
 local function Fx(bg, s, inset, e)
     local fx = bg.lookFx
@@ -1174,6 +1175,7 @@ local function Art2(bg, s, inset, e, spec, frame)
         local o = inset + 1
         -- one strip along an edge, centred, and cut at a whole number of pattern tiles (32 pixels) so the shortened ends finish
         -- cleanly instead of in the middle of a link
+        local capN = 0
         local function Span(t, pt, rp, x, y, thick, horiz)
             t:ClearAllPoints()
             if gap <= 0 then   -- no gap: the strip runs the whole edge and follows the window when it is resized
@@ -1189,6 +1191,17 @@ local function Art2(bg, s, inset, e, spec, frame)
                 return
             end
             t:SetPoint(pt, bg, rp, x, y)
+            -- a strip that stops short wears an ornament at each end, so both ends look finished
+            for k = 0, 1 do
+                capN = capN + 1
+                local cp = Tex("eC" .. capN, "OVERLAY", 2)
+                local dvn = (s.divider and s.divider ~= "none") and s.divider or "diamond"
+                cp:SetTexture(m .. "Art_Divider_" .. dvn)
+                local cs = thick + 5
+                if horiz then cp:SetSize(cs * 3.2, cs) else cp:SetSize(cs, cs * 3.2) cp:SetTexCoord(0, 1, 1, 1, 0, 0, 1, 0) end
+                cp:SetPoint("CENTER", t, horiz and (k == 0 and "LEFT" or "RIGHT") or (k == 0 and "TOP" or "BOTTOM"), 0, 0)
+                cp:Show()
+            end
             local list = bg.lookEdges
             list[#list + 1] = { t = t, horiz = horiz, thick = thick, o = o, th = th, gap = gap }
         end
