@@ -1236,7 +1236,7 @@ local function Art2(bg, s, inset, e, spec, frame)
     if bn ~= "none" and spec and spec.title then
         local fs = spec.title(frame)
         if fs and fs.GetStringWidth then
-            bandH = Clamp(hh + 6, 24, 44, 32)
+            bandH = Clamp(hh + 1, 22, 44, 27)
             local w = math.max(60, (fs:GetStringWidth() or 0) + 24)
             bandHalf = w / 2 + bandH
             -- the title and its banner sit together in the middle of the top edge
