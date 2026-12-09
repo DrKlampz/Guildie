@@ -1224,7 +1224,7 @@ local function Art2(bg, s, inset, e, spec, frame)
     end
 
     -- a banner behind the title text
-    local bandH = 0
+    local bandH, bandHalf = 0, 0
     local bn = s.banner or "none"
     do   -- put the title back where its window had it before any banner moved it
         local f0 = spec and spec.title and spec.title(frame)
@@ -1238,6 +1238,7 @@ local function Art2(bg, s, inset, e, spec, frame)
         if fs and fs.GetStringWidth then
             bandH = Clamp(hh + 6, 24, 44, 32)
             local w = math.max(60, (fs:GetStringWidth() or 0) + 24)
+            bandHalf = w / 2 + bandH
             -- the title and its banner sit together in the middle of the top edge
             if not fs._lkPt then
                 local a, r, rp, x, y = fs:GetPoint(1)
@@ -1260,24 +1261,47 @@ local function Art2(bg, s, inset, e, spec, frame)
 
     -- a divider line with an ornament in the middle, under the title
     local dv = s.divider or "none"
-    if dv ~= "none" and not (spec and spec.noDivider) then   -- the look panel has controls right under its title, so it draws no divider
-        local y = -(inset + math.max(hh, bandH) + 6)
-        local tight = spec and tonumber(spec.dividerY)   -- a window with controls under its title bar says where the rule fits
-        if tight then y = tight end
-        local c = Tex("dC", "ARTWORK", 3)
-        c:SetTexture(m .. "Art_Divider_" .. dv)
-        c:SetPoint("TOP", bg, "TOP", 0, y) c:SetSize(tight and 48 or 64, tight and 12 or 16) c:Show()
-        local dh = tight and 12 or 16
-        local l = Tex("dL", "ARTWORK", 3)
+    if dv ~= "none" and not (spec and spec.noDivider) then
+        local tight = spec and tonumber(spec.dividerY)   -- a window that has room under its title says where the rule fits
         local dc = PCol(s, "divider", e)
-        l:SetTexture(WHITE) l:SetVertexColor(dc[1], dc[2], dc[3], 1)
-        l:SetPoint("RIGHT", c, "LEFT", 4, 0) l:SetPoint("LEFT", bg, "LEFT", inset + 14, 0) l:SetHeight(1.4)
-        l:ClearAllPoints() l:SetPoint("TOPRIGHT", c, "LEFT", 4, 0.7) l:SetPoint("TOPLEFT", bg, "TOPLEFT", inset + 14, y - dh / 2 + 0.7)
-        Grad(l, dc[1], dc[2], dc[3], 0, 0.9) l:Show()
-        local r = Tex("dR", "ARTWORK", 3)
-        r:SetTexture(WHITE) r:SetVertexColor(dc[1], dc[2], dc[3], 1)
-        r:SetPoint("TOPLEFT", c, "RIGHT", -4, 0.7) r:SetPoint("TOPRIGHT", bg, "TOPRIGHT", -(inset + 14), y - dh / 2 + 0.7)
-        Grad(r, dc[1], dc[2], dc[3], 0.9, 0) r:Show()
+        if tight then
+            local y = tight
+            local c = Tex("dC", "ARTWORK", 3)
+            c:SetTexture(m .. "Art_Divider_" .. dv)
+            c:SetPoint("TOP", bg, "TOP", 0, y) c:SetSize(48, 12) c:Show()
+            local dh = 12
+            local l = Tex("dL", "ARTWORK", 3)
+            l:SetTexture(WHITE) l:SetVertexColor(dc[1], dc[2], dc[3], 1)
+            l:SetPoint("TOPRIGHT", c, "LEFT", 4, 0.7) l:SetPoint("TOPLEFT", bg, "TOPLEFT", inset + 14, y - dh / 2 + 0.7)
+            Grad(l, dc[1], dc[2], dc[3], 0, 0.9) l:Show()
+            local r = Tex("dR", "ARTWORK", 3)
+            r:SetTexture(WHITE) r:SetVertexColor(dc[1], dc[2], dc[3], 1)
+            r:SetPoint("TOPLEFT", c, "RIGHT", -4, 0.7) r:SetPoint("TOPRIGHT", bg, "TOPRIGHT", -(inset + 14), y - dh / 2 + 0.7)
+            Grad(r, dc[1], dc[2], dc[3], 0.9, 0) r:Show()
+        else
+            -- the controls of most windows start right under the title, so the rule runs along the title's own row, either side of
+            -- the title (or its banner), where nothing else sits
+            local ty = -(inset + (bandH > 0 and (bandH / 2 + 2) or (hh / 2)))
+            local rightEnd = -(inset + 34)   -- stop short of the close button
+            local startR
+            if bandH > 0 then
+                startR = { "TOP", bandHalf + 8 }
+                local l = Tex("dL", "ARTWORK", 3)
+                l:SetTexture(WHITE) l:SetVertexColor(dc[1], dc[2], dc[3], 1)
+                l:SetPoint("TOPRIGHT", bg, "TOP", -(bandHalf + 8), ty + 0.7) l:SetPoint("TOPLEFT", bg, "TOPLEFT", inset + 14, ty + 0.7) l:SetHeight(1.4)
+                Grad(l, dc[1], dc[2], dc[3], 0, 0.9) l:Show()
+            elseif spec and spec.title then
+                local fs = spec.title(frame)
+                local fr, bl = fs and fs.GetRight and fs:GetRight(), bg.GetLeft and bg:GetLeft()
+                if fr and bl then startR = { "TOPLEFT", fr - bl + 8 } end
+            end
+            if startR then
+                local r = Tex("dR", "ARTWORK", 3)
+                r:SetTexture(WHITE) r:SetVertexColor(dc[1], dc[2], dc[3], 1)
+                r:SetPoint("TOPLEFT", bg, startR[1], startR[2], ty + 0.7) r:SetPoint("TOPRIGHT", bg, "TOPRIGHT", rightEnd, ty + 0.7) r:SetHeight(1.4)
+                Grad(r, dc[1], dc[2], dc[3], 0.9, 0) r:Show()
+            end
+        end
     end
 
     -- a faint emblem in the middle of the window
