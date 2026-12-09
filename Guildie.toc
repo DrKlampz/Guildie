@@ -15,6 +15,7 @@
 IssueLog.lua
 Core.lua
 Look.lua
+Changelog.lua
 LookSetup.lua
 Data.lua
 Armory.lua

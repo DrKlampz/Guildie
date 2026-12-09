@@ -2868,9 +2868,12 @@ function Look.Setup(c)
         take = ShareTake,
         seed = ShareSeed,
         profile = function(name) ProfileUse(name, true) end,
+        name = tostring(c.title),
         open = function() Look.OpenOptions() end,
         seen = function() local db = cfg.db and cfg.db() return db and db.welcomeSeen end,
         setSeen = function() local db = cfg.db and cfg.db() if db then db.welcomeSeen = true end end,
+        lastVer = function() local db = cfg.db and cfg.db() return db and db.changelogSeen end,
+        setLastVer = function(v) local db = cfg.db and cfg.db() if db then db.changelogSeen = v end end,
     }
     if c.slash then
         local key = "LOOK" .. tostring(c.title):upper()
@@ -2991,6 +2994,117 @@ if not _G.AddonWelcome then
         win:Show()
     end
 
+
+    -- ---- What's new: the changes of every add-on that updated, in one window ----
+    local function VerKey(v)
+        local a, b, c = tostring(v or ""):match("(%d+)%.(%d+)%.?(%d*)")
+        return (tonumber(a) or 0) * 1000000 + (tonumber(b) or 0) * 1000 + (tonumber(c) or 0)
+    end
+    local function CurVer(name)
+        local list = _G.AddonChangelog and _G.AddonChangelog[name]
+        local ok, v = pcall(meta, name, "Version")
+        v = ok and v and tostring(v):match("^v?(%d[%d%.]*)")
+        if v then return v end
+        return list and list[1] and list[1].v or nil     -- a copy that is not from a release: use the newest entry
+    end
+    local function Pretty(line)
+        line = line:gsub("^Fixed:", "|cff66dd88Fixed:|r"):gsub("^New:", "|cffffd100New:|r"):gsub("^Changed:", "|cff66bbffChanged:|r")
+        return line
+    end
+    local function Sections(sinceFn, maxEach)
+        local out = {}
+        for name, e in pairs(Hub.m) do
+            local list = _G.AddonChangelog and _G.AddonChangelog[name]
+            if list then
+                local cur = CurVer(name)
+                local since = sinceFn(e, cur)
+                local lines, n = {}, 0
+                for _, ent in ipairs(list) do
+                    if since and VerKey(ent.v) > VerKey(since) and VerKey(ent.v) <= VerKey(cur) and n < maxEach then
+                        n = n + 1
+                        lines[#lines + 1] = "|cffaaaaaa" .. ent.v .. "|r"
+                        for _, l in ipairs(ent) do lines[#lines + 1] = "   " .. Pretty(l) end
+                    end
+                end
+                if #lines > 0 then out[#out + 1] = { name = name, cur = cur, lines = lines } end
+            end
+        end
+        table.sort(out, function(x, y) return x.name < y.name end)
+        return out
+    end
+
+    local nwin
+    local function BuildNews()
+        nwin = CreateFrame("Frame", "AddonWhatsNewFrame", UIParent, "BackdropTemplate")
+        nwin:SetSize(620, 500) nwin:SetPoint("CENTER") nwin:SetFrameStrata("DIALOG")
+        nwin:SetMovable(true) nwin:EnableMouse(true) nwin:SetClampedToScreen(true)
+        nwin:RegisterForDrag("LeftButton")
+        nwin:SetScript("OnDragStart", nwin.StartMoving) nwin:SetScript("OnDragStop", nwin.StopMovingOrSizing)
+        if nwin.SetBackdrop then
+            nwin:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8X8", edgeFile = "Interface\\Buttons\\WHITE8X8", edgeSize = 1 })
+            nwin:SetBackdropColor(0.06, 0.06, 0.08, 0.97) nwin:SetBackdropBorderColor(0.9, 0.7, 0.3, 0.8)
+        end
+        nwin:Hide()
+        tinsert(UISpecialFrames, "AddonWhatsNewFrame")
+        nwin.title = nwin:CreateFontString(nil, "OVERLAY", "GameFontNormalHuge")
+        nwin.title:SetPoint("TOPLEFT", 18, -16) nwin.title:SetText("What's new")
+        local x = CreateFrame("Button", nil, nwin, "UIPanelCloseButton") x:SetPoint("TOPRIGHT", 2, 2)
+        local sf = CreateFrame("ScrollFrame", "AddonWhatsNewScroll", nwin, "UIPanelScrollFrameTemplate")
+        sf:SetPoint("TOPLEFT", 18, -52) sf:SetPoint("BOTTOMRIGHT", -36, 52)
+        local child = CreateFrame("Frame", nil, sf) child:SetSize(550, 10) sf:SetScrollChild(child)
+        nwin.text = child:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
+        nwin.text:SetPoint("TOPLEFT", 0, 0) nwin.text:SetWidth(550) nwin.text:SetJustifyH("LEFT") nwin.text:SetSpacing(2)
+        nwin.child = child
+        local b = CreateFrame("Button", nil, nwin, "UIPanelButtonTemplate")
+        b:SetSize(120, 24) b:SetPoint("BOTTOMRIGHT", -18, 16) b:SetText("Got it")
+        b:SetScript("OnClick", function() Each(function(e) if e.setLastVer then local v = CurVer(e.name or "") if v then e.setLastVer(v) end end end) nwin:Hide() end)
+    end
+    local function ShowNews(sections, heading)
+        if not nwin then BuildNews() end
+        nwin.title:SetText(heading)
+        local lines = {}
+        for _, sec in ipairs(sections) do
+            lines[#lines + 1] = ("|cffffd100%s|r  %s"):format(sec.name, sec.cur or "")
+            for _, l in ipairs(sec.lines) do lines[#lines + 1] = l end
+            lines[#lines + 1] = ""
+        end
+        if #lines == 0 then lines[1] = "Nothing new to show." end
+        nwin.text:SetText(table.concat(lines, "\n"))
+        nwin.child:SetHeight(nwin.text:GetStringHeight() + 10)
+        nwin:Show()
+    end
+    -- what changed since each add-on was last seen, shown once after an update
+    function W.CheckChanges()
+        local secs = Sections(function(e, cur)
+            local v = e.lastVer and e.lastVer()
+            if v == nil and e.setLastVer then e.setLastVer(cur) end
+            return v
+        end, 6)
+        if #secs > 0 then ShowNews(secs, "What's new in your add-ons") end
+        Each(function(e) end)
+    end
+    function W.MarkAllSeen()
+        for name, e in pairs(Hub.m) do local v = CurVer(name) if v and e.setLastVer then pcall(e.setLastVer, v) end end
+    end
+    _G.SLASH_ADDONWHATSNEW1 = "/whatsnew"
+    _G.SlashCmdList.ADDONWHATSNEW = function()
+        -- the last two versions of every add-on
+        local secs = {}
+        for name in pairs(Hub.m) do
+            local list = _G.AddonChangelog and _G.AddonChangelog[name]
+            if list and list[1] then
+                local lines = {}
+                for i = 1, math.min(2, #list) do
+                    lines[#lines + 1] = "|cffaaaaaa" .. list[i].v .. "|r"
+                    for _, l in ipairs(list[i]) do lines[#lines + 1] = "   " .. Pretty(l) end
+                end
+                secs[#secs + 1] = { name = name, cur = CurVer(name), lines = lines }
+            end
+        end
+        table.sort(secs, function(x, y) return x.name < y.name end)
+        ShowNews(secs, "Recent changes")
+    end
+
     _G.SLASH_MYADDONSWELCOME1 = "/myaddons"
     _G.SlashCmdList.MYADDONSWELCOME = function() W.Show() end
 
@@ -3001,7 +3115,7 @@ if not _G.AddonWelcome then
             if _G.UnitAffectingCombat and _G.UnitAffectingCombat("player") then return end
             local any, seen = false, false
             Each(function(e) any = true if e.seen and e.seen() then seen = true end end)
-            if any and not seen then W.Show() end
+            if any and not seen then W.Show() W.MarkAllSeen() else W.CheckChanges() end
         end)
     end)
 end
