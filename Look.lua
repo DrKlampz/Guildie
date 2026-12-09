@@ -500,7 +500,7 @@ local function FactionLook()
         crestCustom = true, crestColor = { 0.2588, 0.2039, 0.0863 },
         artCustom = true, artColor = { 0, 0, 0 }, artSize = 48, artEdge = 9,
         watermark = horde and "my_HordeSymbol" or "my_AllianceLion", wmAlpha = 0.5, emblemCustom = true, emblemColor = { 0, 0, 0 },
-        buttons = true, btnBgStyle = "dark", btnGloss = true, closeStyle = "default", pulse = true, flair = "none",
+        buttons = true, btnBgStyle = "dark", btnGloss = true, closeStyle = "plain", pulse = true, flair = "none",
         titleColor = { 0.9569, 0.6039, 0.0706 }, headerSize = 26, header = false,
     }
 end
