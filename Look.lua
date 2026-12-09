@@ -507,8 +507,9 @@ local function Store()
     local L = db.winlook
     local pn = ActiveProfile(db)
     if pn ~= "Default" then L = db.winlookProfiles[pn] end
-    if L.sync == nil then L.sync = not (cfg and cfg.syncDefault == false) end
-    if cfg and cfg.syncDefault == false and not L.syncReset then L.sync = false L.syncReset = true end
+    if L.sync == nil then L.sync = true end
+    -- once: sync is on by default now; anyone who had it switched off by the old default gets it on, and can untick it again
+    if not L.syncOn2 then L.syncOn2 = true L.sync = true end
     L.w = L.w or {}
     L.open = L.open or {}
     -- once: dress up windows that were left plain (look switched off, or no flair) with the gilded trim
