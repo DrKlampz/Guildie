@@ -2510,7 +2510,10 @@ Relayout = function(id)
         v.banner:Hide()
     end
     for _, it in ipairs(v.items) do
-        if follow and not it.sec.extra then
+        if it.sec.hideIf and it.sec.hideIf() then
+            it.header:Hide()
+            for _, r in ipairs(it.rows) do r.frame:Hide() end
+        elseif follow and not it.sec.extra then
             it.header:Hide()
             for _, r in ipairs(it.rows) do r.frame:Hide() end
         else
@@ -2799,6 +2802,8 @@ function Look.Color(label, tbl, key, default, after)
         set = function(v) tbl()[key] = v if after then Safe(after, v) end end }
 end
 function Look.Note(text) return { kind = "note", label = text } end
+-- a section with hideIf = function() return true end is hidden; call this after the setting it depends on changes
+function Look.Relayout() for id in pairs(built) do Relayout(id) end end
 function Look.Button(label, fn, width) return { kind = "button", label = label, onClick = fn, width = width } end
 
 -- an add-on with its own options window can dock it with the look window: one window, two tabs
