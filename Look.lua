@@ -456,7 +456,7 @@ end
 local function FontPathOf(key) return FONT_PATH[key] end
 
 -- the settings of one window (all defaults leave the add-on's own look alone)
-local function Defaults()
+local function BaseDefaults()
     return {
         enabled = false, preset = "gold",
         bgColor = { 0.05, 0.05, 0.07 }, edgeColor = { 0.88, 0.69, 0.29 }, titleColor = { 0.88, 0.69, 0.29 },
@@ -475,6 +475,41 @@ local function Defaults()
         bannerCustom = false, bannerColor = { 0.88, 0.69, 0.29 }, dividerCustom = false, dividerColor = { 0.88, 0.69, 0.29 }, emblemCustom = false, emblemColor = { 0.88, 0.69, 0.29 }, closeStyle = "default", closeSize = 22, closeColor = { 0.88, 0.69, 0.29 },
         gradMode = "none", gradFlip = false, gradA = { 0.30, 0.18, 0.55 }, gradB = { 0.04, 0.02, 0.10 }, gradAlphaA = 0.9, gradAlphaB = 0.9, gradOver = "over",
     }
+end
+
+local function Copy(v)
+    if type(v) ~= "table" then return v end
+    local t = {}
+    for k, x in pairs(v) do t[k] = Copy(x) end
+    return t
+end
+
+-- Out of the box every window wears the player's own faction: a red radial glow and the Horde symbol, or a blue one and the
+-- Alliance lion, with flourished gold corners. Anything the player has set themselves wins over this.
+local function FactionLook()
+    local fg = _G.UnitFactionGroup and _G.UnitFactionGroup("player")
+    if fg ~= "Horde" and fg ~= "Alliance" then return nil end
+    local horde = fg == "Horde"
+    return {
+        enabled = true,
+        bgColor = { 0, 0, 0 }, bgStyle = "solid", alpha = 1, frameAlpha = 1, texScale = 2.25, depth = 1,
+        edgeStyle = "none", edgeAlpha = 0, edgeSize = 2, edgeColor = horde and { 0.2157, 0, 0.0157 } or { 0, 0.02, 0.2 },
+        gradMode = "radial", gradOver = "over", gradFlip = false, gradAlphaA = 0.65, gradAlphaB = 0, gradB = { 0, 0, 0 },
+        gradA = horde and { 0.4745, 0.0196, 0 } or { 0.06, 0.2, 0.55 },
+        cornerArt = "flourish_3", cornerCustom = true, cornerColor = { 0.2078, 0.1607, 0.0667 },
+        crestCustom = true, crestColor = { 0.2588, 0.2039, 0.0863 },
+        artCustom = true, artColor = { 0, 0, 0 }, artSize = 48, artEdge = 9,
+        watermark = horde and "my_HordeSymbol" or "my_AllianceLion", wmAlpha = 0.5, emblemCustom = true, emblemColor = { 0, 0, 0 },
+        buttons = true, btnBgStyle = "dark", btnGloss = true, closeStyle = "default", pulse = true, flair = "none",
+        titleColor = { 0.9569, 0.6039, 0.0706 }, headerSize = 26, header = false,
+    }
+end
+
+local function Defaults()
+    local d = BaseDefaults()
+    local f = FactionLook()
+    if f then for k, v in pairs(f) do d[k] = v end end
+    return d
 end
 
 local function Copy(v)
@@ -990,7 +1025,7 @@ local WM_ICONS = {}
 local MY_EMBLEMS = { "Horde", "Alliance", "Human", "Orc", "Dwarf", "NightElf", "Undead", "Tauren", "Gnome", "Troll", "BloodElf", "Draenei",
     "AllianceLion", "KirinTor", "HordeSymbol", "Goblin", "Pandaren", "Worgen" }
 -- these four ship with the add-on (Emblem_<Name>.tga in Media), so they get a real name in the list
-local SHIPPED_EMBLEMS = { Horde = "Horde crest", Alliance = "Alliance crest", AllianceLion = "Alliance lion", KirinTor = "Kirin Tor", HordeSymbol = "Horde symbol",
+local SHIPPED_EMBLEMS = { Horde = "Horde banner", Alliance = "Alliance crest", AllianceLion = "Alliance lion", KirinTor = "Kirin Tor", HordeSymbol = "Horde crest",
     Goblin = "Goblin", BloodElf = "Blood Elf", Undead = "Forsaken", Tauren = "Tauren", Troll = "Troll", Orc = "Orc", Pandaren = "Pandaren", Worgen = "Worgen",
     Draenei = "Draenei", Gnome = "Gnome", NightElf = "Night Elf", Dwarf = "Dwarf", Human = "Human" }
 -- full-color artwork: never tinted
