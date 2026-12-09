@@ -2995,7 +2995,10 @@ if not _G.AddonWelcome then
         lines[#lines + 1] = ""
         lines[#lines + 1] = "Type |cffffd100/myaddons|r any time to read this again."
         win.body:SetText(table.concat(lines, "\n"))
-        win:SetHeight(math.min(700, 150 + win.body:GetStringHeight() + 30))
+        local need = 150 + win.body:GetStringHeight() + 30
+        local cap = (UIParent and UIParent:GetHeight() or 800) * 0.92
+        win:SetHeight(need)
+        win:SetScale(need > cap and math.max(0.5, cap / need) or 1)
         win:Show()
     end
 
