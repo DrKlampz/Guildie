@@ -2983,8 +2983,8 @@ function Look.AddDockTabs(frame, current)
     for i = #list, 1, -1 do
         local id, label = list[i][1], list[i][2]
         local b = CreateFrame("Button", nil, frame)
-        b:SetSize(66, 20)
-        if prev then b:SetPoint("RIGHT", prev, "LEFT", -3, 0) else b:SetPoint("TOPRIGHT", frame, "TOPRIGHT", -36, -10) end
+        b:SetSize(56, 20)   -- narrow, so the tabs stay clear of a title banner in the middle of the window
+        if prev then b:SetPoint("RIGHT", prev, "LEFT", -2, 0) else b:SetPoint("TOPRIGHT", frame, "TOPRIGHT", -32, -10) end
         b.bg = b:CreateTexture(nil, "BACKGROUND") b.bg:SetAllPoints(b) b.bg:SetTexture(WHITE)
         local on = (id == current)
         b.bg:SetVertexColor(on and GOLD[1] or 1, on and GOLD[2] or 1, on and GOLD[3] or 1, on and 0.28 or 0.06)
