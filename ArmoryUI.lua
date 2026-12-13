@@ -838,7 +838,15 @@ local function Build()
     privBtn:SetScript("OnClick", function() priv:SetShown(not priv:IsShown()) end)
     f:HookScript("OnHide", function() priv:Hide() end)
     share:SetText("Share Mine")
-    share:SetScript("OnClick", function() A.Broadcast(true) ns.Print("Shared your gear and talents with the guild.") end)
+    share:SetScript("OnClick", function()
+        A.Broadcast(true)
+        local sent, missing, needLink = A.BroadcastAlts()
+        local msg = "Shared your gear and talents with the guild."
+        if needLink then msg = msg .. " To share your other characters too, tick \"Link my characters as alts\" under Privacy."
+        elseif sent and sent > 0 then msg = msg .. (" Also shared %d of your other characters (as last saved when you played them)."):format(sent) end
+        if missing and #missing > 0 then msg = msg .. " Log into " .. table.concat(missing, ", ") .. " once so it can be shared." end
+        ns.Print(msg)
+    end)
 
     f:SetScript("OnShow", function()
         if C_GuildInfo and C_GuildInfo.GuildRoster then pcall(C_GuildInfo.GuildRoster) end

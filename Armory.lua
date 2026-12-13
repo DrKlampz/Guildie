@@ -326,7 +326,7 @@ end
 A.SendChunked = SendChunked
 
 local lastSnapshot, lastBroadcast = nil, 0
-function A.Broadcast(force)
+function A.Broadcast(force, withAlts)
     local rec = A.CollectSelf()
     local me = A.SelfName()
     rec.hidden = A.ApplyPrivacy(rec).hidden     -- your own view keeps everything, marked
@@ -341,6 +341,32 @@ function A.Broadcast(force)
     if not force and cmp == lastSnapshot then return end
     lastSnapshot, lastBroadcast = cmp, GetTime()
     SendChunked("S", payload, "GUILD")
+    if withAlts then return A.BroadcastAlts() end
+end
+
+-- Your other characters in this guild: they cannot be read while you are on another one, but each saved its own
+-- snapshot the last time you played it. This sends those saved snapshots (only with "Link my characters as alts" on,
+-- because guildmates only accept them for characters that are linked to the sender). Returns how many were sent and
+-- the names that have no snapshot yet.
+function A.BroadcastAlts()
+    local sent, missing = 0, {}
+    if not (ns.db and ns.db.linkAlts == true and ns.Alts and ns.Alts.OwnInGuild) then return sent, missing, true end
+    local t = A.GuildTable()
+    if not t then return sent, missing end
+    local me = Key(A.SelfName())
+    for _, c in ipairs(ns.Alts.OwnInGuild()) do
+        if Key(c.name) ~= me then
+            local rec = t[Key(c.name)]
+            if rec and rec.source == "self" then
+                local shown = A.ApplyPrivacy(rec)
+                SendChunked("SA", Short(c.name) .. "|" .. Serialize(shown), "GUILD")
+                sent = sent + 1
+            else
+                missing[#missing + 1] = Short(c.name)
+            end
+        end
+    end
+    return sent, missing
 end
 
 local pendingBroadcast = false
@@ -388,6 +414,24 @@ function A.OnAddonMessage(prefix, text, channel, sender)
             A.stats.received = A.stats.received + 1
             Store(sender, rec)
             ns.Debug("armory: received snapshot from " .. Short(sender))
+        end
+    elseif kind == "SA" then
+        -- another character of the sender's: accepted only when the sender has linked it to themselves as an alt
+        local id, idx, total, data = rest:match("^(%d+)%^(%d+)%^(%d+)%^(.*)$")
+        if not id then return end
+        local full = OnChunk(sender, id, tonumber(idx), tonumber(total), data)
+        if not full or fromMe then return end
+        local name, payload = full:match("^([^|]+)|(.*)$")
+        if not name then return end
+        local d = ns.GuildData and ns.GuildData()
+        local sk, ak = Key(sender), Key(name)
+        if not d or ak == sk then return end
+        local mainA, mainS = d.alts[ak], d.alts[sk] or sk
+        if not mainA or mainA ~= mainS then return end
+        local rec = Deserialize(payload)
+        if rec then
+            A.stats.received = A.stats.received + 1
+            Store(name, rec)
         end
     elseif kind == "HELLO" then
         if fromMe then A.stats.echo = true return end
