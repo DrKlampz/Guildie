@@ -1,5 +1,9 @@
 # Guildie
 
+## v1.15.22
+
+- Armory roster: a character linked to an alt that is itself linked to another main now lands under the real main, and a character shown inside a group no longer shows its own +N.
+
 ## v1.15.21
 
 - Armory roster: a player's group now has a small + / - button on its head row (the main, or whichever of their characters is logged in). Click it to drop down all their other characters underneath, joined to the head by a tree line. Click again to fold them away. The "Group alts" checkbox is gone: grouping is always on.

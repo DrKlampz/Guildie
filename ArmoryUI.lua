@@ -482,7 +482,7 @@ local function RefreshList()
             end
             local hex = ClassHex(e.class)
             row.name:SetText((e.rec and "|c" .. hex or "|cff777777") .. e.name .. "|r"
-                .. ((e.altCount or 0) > 0 and (" |cff888888+" .. e.altCount .. "|r") or ""))
+                .. ((e.altCount or 0) > 0 and not e.indent and (" |cff888888+" .. e.altCount .. "|r") or ""))
             row.class:SetText("|c" .. hex .. ClassName(e.class) .. "|r")
             row.level:SetText(e.level or "")
             local il = e.rec and e.rec.ilvl

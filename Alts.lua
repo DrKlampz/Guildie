@@ -15,7 +15,11 @@ local function Clean(s) return (tostring(s or ""):gsub("[~;:,%^|]", "")) end
 ---------------------------------------------------------------------------
 function Alts.MainOf(key)
     local d = ns.GuildData()
-    return (d and d.alts[key]) or key
+    if not d then return key end
+    -- follow the links to the real main (a character linked to someone who is itself linked to someone else)
+    local k, n = key, 0
+    while d.alts[k] and d.alts[k] ~= k and n < 6 do k, n = d.alts[k], n + 1 end
+    return k
 end
 
 -- Every character grouped with this one, main first.
