@@ -36,7 +36,7 @@ ns.DEFAULTS = {
     kit2           = "",
     kit3           = "",
     -- Armory views and sharing
-    groupAlts      = true,    -- show alts under their main
+    
     shareRecipes   = true,
     -- linkAlts is left unset until the player answers the one-time question
     -- Gamer word counter (shown in the Armory). Only ever a number.

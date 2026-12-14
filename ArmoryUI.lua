@@ -206,7 +206,7 @@ local function BuildEntries()
                 byKey[mk].altCount = byKey[mk].altCount + 1
             end
         end
-        if ns.db.groupAlts ~= false and q == "" then
+        if q == "" then
             -- the main's row stands for the whole group, so it shows everyone's gold added up
             for _, e in ipairs(entries) do
                 if e.mainKey == e.key and e.altCount > 0 then
@@ -277,7 +277,7 @@ local function BuildEntries()
         return a.name < b.name
     end)
     -- an online alt sits right under its main, so the group shows who is on
-    if ns.Alts and ns.db.groupAlts ~= false and q == "" then
+    if ns.Alts and q == "" then
         local present, under, rest = {}, {}, {}
         for _, e in ipairs(entries) do present[e.key] = true end
         for _, e in ipairs(entries) do
@@ -920,24 +920,9 @@ local function Build()
     pcall(f.RegisterEvent, f, "GUILD_ROSTER_UPDATE")
     f:SetScript("OnEvent", function() A.OnDataChanged() end)
 
-    -- "Group alts" switch under the list
-    local grp = CreateFrame("CheckButton", nil, f, "UICheckButtonTemplate")
-    grp:SetSize(22, 22)
-    grp:SetPoint("TOPRIGHT", list, "BOTTOMRIGHT", -96, -2)
-    if grp.text then grp.text:SetText("") end
-    if grp.Text then grp.Text:SetText("") end
-    local gl = Label(grp, "GameFontHighlightSmall", "Group alts")
-    gl:SetPoint("LEFT", grp, "RIGHT", 2, 1)
-    grp:SetHitRectInsets(0, -70, 0, 0)
-    grp:SetChecked(ns.db.groupAlts ~= false)
-    grp:SetScript("OnClick", function(self)
-        ns.db.groupAlts = self:GetChecked() and true or false
-        RefreshList()
-    end)
-
     -- Tabs: the roster (this window's own list) plus one panel per module. A tab that fails to
     -- build is reported once and left out, instead of taking the whole window down.
-    local rosterWidgets = { search, f.gw, header, list, f.count, div, d, grp }
+    local rosterWidgets = { search, f.gw, header, list, f.count, div, d }
     local panels, tabButtons, tabs = {}, {}, { { key = "roster", label = "Roster" } }
     for _, t in ipairs(ns.armoryTabs) do
         local ok, panel = pcall(t.build, f)
