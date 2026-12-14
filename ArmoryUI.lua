@@ -9,6 +9,7 @@ local frame, rows, slotButtons, talentButtons = nil, {}, {}, {}
 local ShowTab                 -- assigned in Build: switch the window to another tab
 local currentTab = "roster"
 local entries, offset, selected, sortBy, sortAsc = {}, 0, nil, "ilvl", false
+local expanded, stash = {}, {}   -- expanded[mainKey]: show the rest of that group under its head row; stash[mainKey]: the rows folded away
 
 local SLOT_LABEL = {
     [1] = "Head", [2] = "Neck", [3] = "Shoulder", [15] = "Back", [5] = "Chest", [9] = "Wrist",
@@ -192,6 +193,7 @@ local function BuildEntries()
             if not entries[i].name:lower():find(q, 1, true) then table.remove(entries, i) end
         end
     end
+    wipe(stash)
     -- Alts sit under their main (unless you're searching), and the main shows a +N
     for _, e in ipairs(entries) do e.mainKey, e.altCount = e.key, 0 end
     if ns.Alts then
@@ -229,6 +231,8 @@ local function BuildEntries()
                         if a.mainKey == e.key and a.key ~= e.key and a.online then
                             a.altCount, a.rowGold, a.goldPartial = e.altCount, e.rowGold, e.goldPartial
                             hide[e] = true
+                            stash[e.mainKey] = stash[e.mainKey] or {}
+                            table.insert(stash[e.mainKey], e)
                             break
                         end
                     end
@@ -239,7 +243,12 @@ local function BuildEntries()
             end
             -- an alt who is online right now keeps their own row, so nobody online is hidden behind their main
             for i = #entries, 1, -1 do
-                if entries[i].mainKey ~= entries[i].key and not entries[i].online then table.remove(entries, i) end
+                local a = entries[i]
+                if a.mainKey ~= a.key and not a.online then
+                    stash[a.mainKey] = stash[a.mainKey] or {}
+                    table.insert(stash[a.mainKey], a)
+                    table.remove(entries, i)
+                end
             end
         end
     end
@@ -284,6 +293,20 @@ local function BuildEntries()
         for _, e in ipairs(rest) do
             entries[#entries + 1] = e
             for _, a in ipairs(under[e.key] or {}) do entries[#entries + 1] = a end
+            -- an expanded head shows the rest of its group (the offline characters) as a tree under it
+            if (e.altCount or 0) > 0 and not e.indent then
+                e.head = true
+                local more = stash[e.mainKey]
+                if expanded[e.mainKey] and more then
+                    table.sort(more, function(a, b) return a.name < b.name end)
+                    for _, a in ipairs(more) do
+                        if a.key ~= e.key then
+                            a.indent, a.stashed = true, true
+                            entries[#entries + 1] = a
+                        end
+                    end
+                end
+            end
         end
     end
 end
@@ -445,8 +468,20 @@ local function RefreshList()
         local e = entries[i + offset]
         row.entry = e
         if e then
+            local nx = entries[i + offset + 1]
+            local last = e.indent and not (nx and nx.indent)
+            row.vl:SetShown(e.indent and true or false)
+            row.hl:SetShown(e.indent and true or false)
+            row.vl:ClearAllPoints()
+            row.vl:SetPoint("TOP", row, "TOPLEFT", 10, 0)
+            row.vl:SetPoint("BOTTOM", row, last and "LEFT" or "BOTTOMLEFT", 10, 0)
+            row.tog:SetShown(e.head and true or false)
+            if e.head then
+                local ex = expanded[e.mainKey]
+                row.tog:SetNormalTexture(ex and "Interface\\Buttons\\UI-MinusButton-Up" or "Interface\\Buttons\\UI-PlusButton-Up")
+            end
             local hex = ClassHex(e.class)
-            row.name:SetText((e.indent and "|cff888888 - |r" or "") .. (e.rec and "|c" .. hex or "|cff777777") .. e.name .. "|r"
+            row.name:SetText((e.rec and "|c" .. hex or "|cff777777") .. e.name .. "|r"
                 .. ((e.altCount or 0) > 0 and (" |cff888888+" .. e.altCount .. "|r") or ""))
             row.class:SetText("|c" .. hex .. ClassName(e.class) .. "|r")
             row.level:SetText(e.level or "")
@@ -459,6 +494,7 @@ local function RefreshList()
             row:Show()
         else
             row:Hide()
+            row.vl:Hide() row.hl:Hide() row.tog:Hide()
         end
     end
     local withData = 0
@@ -631,6 +667,34 @@ local function Build()
             fs:SetWordWrap(false)
             r[c[1]] = fs
         end
+        r.name:ClearAllPoints()
+        r.name:SetPoint("LEFT", 22, 0)
+        r.name:SetWidth(134)
+        -- tree connector: a vertical line down the left and a short tick into the name
+        r.vl = r:CreateTexture(nil, "ARTWORK")
+        r.vl:SetColorTexture(0.55, 0.55, 0.55, 0.8)
+        r.vl:SetWidth(1)
+        r.hl = r:CreateTexture(nil, "ARTWORK")
+        r.hl:SetColorTexture(0.55, 0.55, 0.55, 0.8)
+        r.hl:SetSize(8, 1)
+        r.hl:SetPoint("LEFT", r, "LEFT", 10, 0)
+        -- plus/minus button on the head of a group
+        r.tog = CreateFrame("Button", nil, r)
+        r.tog:SetSize(14, 14)
+        r.tog:SetPoint("LEFT", 3, 0)
+        r.tog:SetScript("OnClick", function(self)
+            local e = r.entry
+            if e and e.head then
+                expanded[e.mainKey] = not expanded[e.mainKey] or nil
+                RefreshList()
+            end
+        end)
+        r.tog:SetScript("OnEnter", function(self)
+            GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+            GameTooltip:SetText("Show or hide this player's other characters")
+            GameTooltip:Show()
+        end)
+        r.tog:SetScript("OnLeave", function() GameTooltip:Hide() end)
         r:SetScript("OnClick", function(self)
             if self.entry then ShowDetail(self.entry) RefreshList() end
         end)

@@ -1,5 +1,9 @@
 # Guildie
 
+## v1.15.21
+
+- Armory roster: a player's group now has a small + / - button on its head row (the main, or whichever of their characters is logged in). Click it to drop down all their other characters underneath, joined to the head by a tree line. Click again to fold them away. Needs "Group alts" ticked.
+
 ## v1.15.20
 
 - "Share Mine" in the Armory now also shares your other characters in the guild (as last saved when you played them) when "Link my characters as alts" is ticked, and tells you which alts still need a login. Guildmates only accept an alt that its owner has linked.

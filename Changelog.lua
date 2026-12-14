@@ -2,6 +2,7 @@
 local C = _G.AddonChangelog or {}
 _G.AddonChangelog = C
 C["Guildie"] = {
+    { v = "1.15.21", "Armory roster: a player's group now has a small + / - button on its head row (the main, or whichever of their characters is logged in). Click it to drop down all their other characters underneath, joined to the head by a tree line. Click again to fold them away. Needs \"Group alts\" ticked." },
     { v = "1.15.20", "\"Share Mine\" in the Armory now also shares your other characters in the guild (as last saved when you played them) when \"Link my characters as alts\" is ticked, and tells you which alts still need a login. Guildmates only accept an alt that its owner has linked." },
     { v = "1.15.19", "New: one welcome window and one What's new window for all of the add-ons (type /myaddons or /whatsnew to open them again), and a one-window health overview in the issue log", "New: every window now wears your faction's look out of the box (red for Horde, blue for Alliance, with the faction crest) with the plain X close button, and window looks are synced between windows by default", "New: much more artwork to pick from under Options and looks > Artwork: crests, dividers, banners and edge borders in fret, cloud, Celtic, scroll, flourish, geometric and circuit-board styles", "New: Options and looks sliders for extra window width and height (windows are a little roomier by default), and for how far the edge ornaments stop short of the corner pieces; they fade out toward their ends", "Fixed: windows no longer show through each other, the divider under the title no longer cuts through the controls below it, long option labels no longer run into the next row, and the docked Options and Look tabs no longer sit on the title banner" },
     { v = "1.15.18", "Fixed: typing a color code in the color picker's box and pressing Apply gave an error on this client; it now sets the color", "New: 24 more corner pieces to choose from under Options and looks > Artwork > Corner pieces: Chinese fret, cloud and wave, Celtic knots, scrollwork, flourishes and geometric styles" },
@@ -13,5 +14,4 @@ C["Guildie"] = {
     { v = "1.15.12", "Windows, including the Armory, can now be closed in combat" },
     { v = "1.15.11", "Release packaging fixed so the zip is built and published again" },
     { v = "1.15.10", "Redrawn anarchy symbol with a hand-brushed, worn look" },
-    { v = "1.15.9", "New background symbols: sword, crossed swords, shield, sun and paw print", "The background symbol can now be rotated and mirrored" },
 }
