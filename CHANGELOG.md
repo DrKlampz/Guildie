@@ -1,5 +1,9 @@
 # Guildie
 
+## v1.15.23
+
+- New: Update check: each addon now tells you in chat, once, when a newer version is out. Players running it share their version with guildmates and group members, and anyone with an older copy is told. Nothing is sent to any website.
+
 ## v1.15.22
 
 - Armory roster: a character linked to an alt that is itself linked to another main now lands under the real main, and a character shown inside a group no longer shows its own +N.
