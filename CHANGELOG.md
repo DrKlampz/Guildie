@@ -3,6 +3,7 @@
 ## v1.15.26
 
 - Removed the Sync Test button from the Armory.
+- "Share my gold" is now on by default for new installs, so the Gold column fills in. Players can still switch it off any time under Privacy in the Armory (or in the options), and anyone who already chose off stays off.
 
 ## v1.15.25
 

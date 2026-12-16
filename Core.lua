@@ -21,7 +21,7 @@ ns.DEFAULTS = {
     shareGear        = true,
     shareTalents     = true,
     shareProfessions = true,
-    shareGold        = false,  -- opt-in
+    shareGold        = true,   -- on by default; players can turn it off under Privacy
     -- Minimap button
     minimapShow    = true,
     minimapAngle   = 200,

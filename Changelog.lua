@@ -2,7 +2,7 @@
 local C = _G.AddonChangelog or {}
 _G.AddonChangelog = C
 C["Guildie"] = {
-    { v = "1.15.26", "Removed the Sync Test button from the Armory." },
+    { v = "1.15.26", "Removed the Sync Test button from the Armory.", "\"Share my gold\" is now on by default for new installs, so the Gold column fills in. Players can still switch it off any time under Privacy in the Armory (or in the options), and anyone who already chose off stays off." },
     { v = "1.15.25", "Fixed: with a group dropped down, the characters under the head row showed no gold even when they share it. Each one now shows its own gold." },
     { v = "1.15.24", "Armory roster: once a group is dropped down, the Gold column shows each character's own gold on its own row. While the group is folded, the head row still shows everyone's gold added up. The combined total is also in the details panel under \"All characters\"." },
     { v = "1.15.23", "New: Update check: each addon now tells you in chat, once, when a newer version is out. Players running it share their version with guildmates and group members, and anyone with an older copy is told. Nothing is sent to any website." },
