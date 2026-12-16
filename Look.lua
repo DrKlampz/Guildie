@@ -3031,7 +3031,13 @@ end
 function Look.Setup(c)
     cfg = c
     Safe(BuildFonts)
-    windows = c.windows or {}
+    windows = {}
+    for _, spec in ipairs(c.windows or {}) do windows[#windows + 1] = spec end
+    -- the shared welcome and what's-new windows wear the same look as the rest
+    local function Title(f) return f.title end
+    local function Close(f) return f.closeBtn end
+    windows[#windows + 1] = { id = "welcome", name = "Welcome window", global = "AddonWelcomeFrame", strip = "backdrop", hide = { "bar" }, defaultOn = true, title = Title, close = Close }
+    windows[#windows + 1] = { id = "news", name = "What's new window", global = "AddonWhatsNewFrame", strip = "backdrop", hide = { "bar" }, defaultOn = true, title = Title, close = Close }
     byId = {}
     for _, spec in ipairs(windows) do byId[spec.id] = spec end
     Hub.m[tostring(c.title)] = {
@@ -3116,21 +3122,10 @@ if not _G.AddonWelcome then
 
     local win
     local function Build()
-        win = CreateFrame("Frame", "AddonWelcomeFrame", UIParent, "BackdropTemplate")
-        win:SetSize(560, 480) win:SetPoint("CENTER") win:SetFrameStrata("DIALOG")
-        win:SetMovable(true) win:EnableMouse(true) win:SetClampedToScreen(true)
-        win:RegisterForDrag("LeftButton")
-        win:SetScript("OnDragStart", win.StartMoving) win:SetScript("OnDragStop", win.StopMovingOrSizing)
-        if win.SetBackdrop then
-            win:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8X8", edgeFile = "Interface\\Buttons\\WHITE8X8", edgeSize = 1 })
-            win:SetBackdropColor(0.06, 0.06, 0.08, 0.97) win:SetBackdropBorderColor(0.9, 0.7, 0.3, 0.8)
-        end
+        win = Look.NewWindow("AddonWelcomeFrame", 560, 480, "Welcome")
+        win:SetPoint("CENTER")
         win:Hide()
-        win:SetToplevel(true) win:HookScript("OnShow", function(f) f:Raise() end)
-        tinsert(UISpecialFrames, "AddonWelcomeFrame")
-        local t = win:CreateFontString(nil, "OVERLAY", "GameFontNormalHuge")
-        t:SetPoint("TOPLEFT", 18, -16) t:SetText("Welcome")
-        local x = CreateFrame("Button", nil, win, "UIPanelCloseButton") x:SetPoint("TOPRIGHT", 2, 2)
+        Look.Attach("welcome", win)
         local body = win:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
         body:SetPoint("TOPLEFT", 18, -52) body:SetWidth(520) body:SetJustifyH("LEFT") body:SetSpacing(3)
         win.body = body
@@ -3212,21 +3207,10 @@ if not _G.AddonWelcome then
 
     local nwin
     local function BuildNews()
-        nwin = CreateFrame("Frame", "AddonWhatsNewFrame", UIParent, "BackdropTemplate")
-        nwin:SetSize(620, 500) nwin:SetPoint("CENTER") nwin:SetFrameStrata("DIALOG")
-        nwin:SetMovable(true) nwin:EnableMouse(true) nwin:SetClampedToScreen(true)
-        nwin:RegisterForDrag("LeftButton")
-        nwin:SetScript("OnDragStart", nwin.StartMoving) nwin:SetScript("OnDragStop", nwin.StopMovingOrSizing)
-        if nwin.SetBackdrop then
-            nwin:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8X8", edgeFile = "Interface\\Buttons\\WHITE8X8", edgeSize = 1 })
-            nwin:SetBackdropColor(0.06, 0.06, 0.08, 0.97) nwin:SetBackdropBorderColor(0.9, 0.7, 0.3, 0.8)
-        end
+        nwin = Look.NewWindow("AddonWhatsNewFrame", 620, 500, "What's new")
+        nwin:SetPoint("CENTER")
         nwin:Hide()
-        nwin:SetToplevel(true) nwin:HookScript("OnShow", function(f) f:Raise() end)
-        tinsert(UISpecialFrames, "AddonWhatsNewFrame")
-        nwin.title = nwin:CreateFontString(nil, "OVERLAY", "GameFontNormalHuge")
-        nwin.title:SetPoint("TOPLEFT", 18, -16) nwin.title:SetText("What's new")
-        local x = CreateFrame("Button", nil, nwin, "UIPanelCloseButton") x:SetPoint("TOPRIGHT", 2, 2)
+        Look.Attach("news", nwin)
         local sf = CreateFrame("ScrollFrame", "AddonWhatsNewScroll", nwin, "UIPanelScrollFrameTemplate")
         sf:SetPoint("TOPLEFT", 18, -52) sf:SetPoint("BOTTOMRIGHT", -36, 52)
         local child = CreateFrame("Frame", nil, sf) child:SetSize(550, 10) sf:SetScrollChild(child)
