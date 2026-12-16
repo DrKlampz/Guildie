@@ -845,14 +845,9 @@ local function Build()
     -- Footer
     f.sync = Label(f, "GameFontHighlightSmall")
     f.sync:SetPoint("BOTTOMLEFT", 20, 16)
-    local test = CreateFrame("Button", nil, f, "UIPanelButtonTemplate")
-    test:SetSize(90, 22)
-    test:SetPoint("BOTTOMRIGHT", -16, 10)
-    test:SetText("Sync Test")
-    test:SetScript("OnClick", function() A.SyncTest() end)
     local share = CreateFrame("Button", nil, f, "UIPanelButtonTemplate")
     share:SetSize(100, 22)
-    share:SetPoint("RIGHT", test, "LEFT", -6, 0)
+    share:SetPoint("BOTTOMRIGHT", -16, 10)
 
     -- Privacy: what you volunteer to your guild
     local priv = CreateFrame("Frame", nil, f, "BackdropTemplate")

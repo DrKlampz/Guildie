@@ -1,5 +1,9 @@
 # Guildie
 
+## v1.15.26
+
+- Removed the Sync Test button from the Armory.
+
 ## v1.15.25
 
 - Fixed: with a group dropped down, the characters under the head row showed no gold even when they share it. Each one now shows its own gold.
