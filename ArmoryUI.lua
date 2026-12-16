@@ -207,9 +207,10 @@ local function BuildEntries()
             end
         end
         if q == "" then
-            -- the main's row stands for the whole group, so it shows everyone's gold added up
+            -- while the group is folded, the head row stands for everyone and shows all their gold added up;
+            -- once it is dropped down, every character shows their own gold
             for _, e in ipairs(entries) do
-                if e.mainKey == e.key and e.altCount > 0 then
+                if e.mainKey == e.key and e.altCount > 0 and not expanded[e.key] then
                     local total, shared, size = GroupGold(e.key, data)
                     if shared > 0 then
                         e.rowGold, e.goldPartial = total, shared < size

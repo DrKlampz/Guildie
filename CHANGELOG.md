@@ -1,5 +1,9 @@
 # Guildie
 
+## v1.15.24
+
+- Armory roster: once a group is dropped down, the Gold column shows each character's own gold on its own row. While the group is folded, the head row still shows everyone's gold added up. The combined total is also in the details panel under "All characters".
+
 ## v1.15.23
 
 - New: Update check: each addon now tells you in chat, once, when a newer version is out. Players running it share their version with guildmates and group members, and anyone with an older copy is told. Nothing is sent to any website.
