@@ -256,6 +256,12 @@ local function BuildEntries()
     for _, e in ipairs(entries) do
         if e.rowGold == nil then e.rowGold = ShownGold(e.rec) end
     end
+    -- characters folded under a head row still need their own gold for when the group is dropped down
+    for _, list in pairs(stash) do
+        for _, e in ipairs(list) do
+            if e.rowGold == nil then e.rowGold = ShownGold(e.rec) end
+        end
+    end
     -- Column sort. Missing values (no data, gold not shared) always sink to the bottom.
     local function val(e)
         if sortBy == "name" then return e.name:lower()

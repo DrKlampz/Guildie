@@ -2,6 +2,7 @@
 local C = _G.AddonChangelog or {}
 _G.AddonChangelog = C
 C["Guildie"] = {
+    { v = "1.15.25", "Fixed: with a group dropped down, the characters under the head row showed no gold even when they share it. Each one now shows its own gold." },
     { v = "1.15.24", "Armory roster: once a group is dropped down, the Gold column shows each character's own gold on its own row. While the group is folded, the head row still shows everyone's gold added up. The combined total is also in the details panel under \"All characters\"." },
     { v = "1.15.23", "New: Update check: each addon now tells you in chat, once, when a newer version is out. Players running it share their version with guildmates and group members, and anyone with an older copy is told. Nothing is sent to any website." },
     { v = "1.15.22", "Armory roster: a character linked to an alt that is itself linked to another main now lands under the real main, and a character shown inside a group no longer shows its own +N." },
@@ -13,5 +14,4 @@ C["Guildie"] = {
     { v = "1.15.16", "Changed: with \"Group alts\" on, the online character stands for the group. When a main is offline but one of their characters is online, that character's row shows the +N and the group's gold, and the main's row is hidden. Turn \"Group alts\" off to see every character. If the main is online too, an online alt sits right under them", "New: the Loot tab keeps a log of everything that drops while two or more guildmates are in an instance together, saved between sessions. Two buttons above the list switch between Raids and Dungeons, each run (instance and day) has a heading, and hovering an item shows where it dropped and who got it. There is a \"Hide grey items\" box and a \"Clear log\" button" },
     { v = "1.15.15", "Changed: the Look options window is roomier, so the controls no longer crowd each other" },
     { v = "1.15.14", "New: crests for the window watermark. Pick one from the watermark/emblem list in the Look options: the Horde and Alliance crests, the Alliance lion, Kirin Tor, a Horde symbol, and a crest for every race (Human, Dwarf, Night Elf, Gnome, Draenei, Worgen, Orc, Troll, Tauren, Forsaken, Blood Elf, Goblin, Pandaren). The race and faction crests always show in their own colors" },
-    { v = "1.15.13", "Fixed: with \"Group alts\" on, an alt who was online was hidden behind their offline main. Anyone online now keeps their own row" },
 }

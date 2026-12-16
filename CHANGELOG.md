@@ -1,5 +1,9 @@
 # Guildie
 
+## v1.15.25
+
+- Fixed: with a group dropped down, the characters under the head row showed no gold even when they share it. Each one now shows its own gold.
+
 ## v1.15.24
 
 - Armory roster: once a group is dropped down, the Gold column shows each character's own gold on its own row. While the group is folded, the head row still shows everyone's gold added up. The combined total is also in the details panel under "All characters".
