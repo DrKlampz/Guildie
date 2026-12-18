@@ -574,6 +574,13 @@ local function TryLoginSync(attempt)
     end
 end
 
+-- left a guild, or moved to another one: forget the old guild's sync state and share with the new guild
+ns.AddHook("guildChanged", function(old, new)
+    loginSynced, syncedGuild = false, nil
+    if new and loggedIn then C_Timer.After(3, function() TryLoginSync(0) end) end
+    if A.RefreshUI then pcall(A.RefreshUI) end
+end)
+
 f:SetScript("OnEvent", function(_, event, ...)
     if event == "PLAYER_ENTERING_WORLD" then
         if loggedIn then return end

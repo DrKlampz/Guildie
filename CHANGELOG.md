@@ -1,5 +1,10 @@
 # Guildie
 
+## v1.15.27
+
+- New: Guildie notices when you leave a guild, and when you leave one and join another (even if it happened while the game was closed). It tells you in chat, forgets what it was holding for the old guild, and switches to the new guild's own roster, alts, birthdays and settings. Each guild's data is kept separately, so going back later picks up where you left off, and your gear and talents are shared with the new guild right away.
+- The Welcome and What's new windows now wear the same look as the rest of the windows.
+
 ## v1.15.26
 
 - Removed the Sync Test button from the Armory.

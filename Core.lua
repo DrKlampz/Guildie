@@ -974,6 +974,53 @@ local function OnRoster()
     ns.Fire("roster", current)
 end
 
+-- Guild changes: leaving a guild, or leaving one and joining another (also while Guildie was not running).
+-- Everything Guildie keeps is stored per guild name, so the switch only has to forget what it was holding for the old guild.
+local knownGuild                  -- nil = not checked yet, false = no guild, otherwise the guild's name
+local function MeKey() return (UnitName("player") or "?") .. "-" .. (GetRealmName() or "?") end
+
+local function GuildChanged(old, new)
+    roster = nil
+    for k in pairs(joinSeen) do joinSeen[k] = nil end
+    for k in pairs(welcomed) do welcomed[k] = nil end
+    if old and new then
+        ns.Print("You left |cffffd100" .. old .. "|r and joined |cffffd100" .. new .. "|r. Guildie is now using " .. new .. "'s own roster, alts, birthdays and settings.")
+    elseif new then
+        ns.Print("You joined |cffffd100" .. new .. "|r. Guildie is now set up for it.")
+    elseif old then
+        ns.Print("You left |cffffd100" .. old .. "|r. Guildie rests until you join a guild; " .. old .. "'s data is kept if you ever go back.")
+    end
+    pcall(ns.Fire, "guildChanged", old, new)
+    if RequestRoster then pcall(RequestRoster) end
+    ns.RefreshUI()
+end
+
+-- final = true: the guild is still not there after the last try, so treat it as no guild
+local function CheckGuildChange(final)
+    if not db then return end
+    local g = ns.GuildName()
+    if not g then
+        if IsInGuild() and not final then return false end          -- in a guild, but its name has not loaded yet
+        if IsInGuild() then return false end
+        g = false
+    end
+    db.lastGuild = db.lastGuild or {}
+    local me = MeKey()
+    local was = knownGuild
+    if was == nil then was = db.lastGuild[me] end                   -- what this character was in at the end of last session
+    if was == "none" then was = false end
+    knownGuild = g
+    db.lastGuild[me] = g or "none"
+    if was ~= nil and was ~= g then GuildChanged(was or nil, g or nil) end
+    return true
+end
+ns.CheckGuildChange = CheckGuildChange
+
+local function WatchGuild(tries, first)
+    if CheckGuildChange(tries >= 6) then return end
+    if tries < 6 then C_Timer.After(first and 6 or 5, function() WatchGuild(tries + 1) end) end
+end
+
 -- After inviting, poll the roster for a few minutes so a join is noticed quickly
 local polling = false
 local function PollRoster(remaining)
@@ -1060,6 +1107,7 @@ f:SetScript("OnEvent", function(_, event, ...)
         if ns.RegisterSettings then ns.RegisterSettings() end
         pcall(ns.HookChatBoxes)
         if RequestRoster then pcall(RequestRoster) end
+        C_Timer.After(12, function() WatchGuild(0, true) end)
     elseif event == "CHAT_MSG_WHISPER" then
         local msg, sender = ...
         ns.whispersSeen = (ns.whispersSeen or 0) + 1
@@ -1130,6 +1178,7 @@ f:SetScript("OnEvent", function(_, event, ...)
         OnRoster()
         ns.RefreshUI()
     else
+        if event == "PLAYER_GUILD_UPDATE" then C_Timer.After(3, function() WatchGuild(0) end) end
         ns.RefreshUI() -- guild status changed
     end
 end)
