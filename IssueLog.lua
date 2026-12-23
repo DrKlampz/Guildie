@@ -151,7 +151,7 @@ if not D or (D.v or 0) < VERSION then
     -- Discord: an add-on cannot reach Discord (or the clipboard), so this builds a message ready to paste into a DM.
     function D.DiscordText(name)
         local body = D.Text(name, false)
-        local who = (UnitName and UnitName("player")) or "?"
+        local who = (function() local a, b = UnitName and UnitName("player"); if type(a) == "string" and type(b) == "string" and b ~= "" and not a:find(" ", 1, true) and b ~= (GetRealmName and GetRealmName()) and b ~= (GetNormalizedRealmName and GetNormalizedRealmName()) and not b:find("^CAMWOW") then return a .. " " .. b end return a end)() or "?"
         local realm = (GetRealmName and GetRealmName()) or ""
         local out = {}
         for line in (body .. "\n"):gmatch("(.-)\n") do

@@ -29,7 +29,16 @@ local PREFIX = (ADDON .. "_ver"):sub(1, 16)
 pcall(C_ChatInfo.RegisterAddonMessagePrefix, PREFIX)
 
 local told, replied, lastSend = {}, {}, 0
-local me = UnitName("player")
+local function MyFullName()
+    local a, b = UnitName("player")
+    if type(a) == "string" and type(b) == "string" and b ~= "" and not a:find(" ", 1, true) then
+        local r1 = GetRealmName and GetRealmName()
+        local r2 = GetNormalizedRealmName and GetNormalizedRealmName()
+        if b ~= r1 and b ~= r2 and not b:find("^CAMWOW") then return a .. " " .. b end
+    end
+    return a
+end
+local me, meFirst = MyFullName(), UnitName("player")
 
 local function Send(channel, target)
     pcall(C_ChatInfo.SendAddonMessage, PREFIX, "V1:" .. shown, channel, target)
@@ -57,7 +66,7 @@ f:SetScript("OnEvent", function(_, event, a1, a2, a3, a4)
         local prefix, text, channel, sender = a1, a2, a3, a4
         if prefix ~= PREFIX or type(text) ~= "string" or type(sender) ~= "string" then return end
         local short = sender:gsub("%-.*$", "")
-        if short == me then return end
+        if short == me or short == meFirst then return end
         local theirs = Parse(text:match("^V1:(.+)$"))
         if not theirs then return end
         if Newer(theirs, mine) then

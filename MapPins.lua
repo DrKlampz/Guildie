@@ -129,7 +129,7 @@ function M.Refresh()
         end
     end
 
-    local me = KeyOf(UnitName("player"))
+    local me = KeyOf((ns.MyFullName and ns.MyFullName() or UnitName("player")))
     for i = 1, (GetNumGuildMembers() or 0) do
         local full, _, _, _, _, zone, _, _, online = GetGuildRosterInfo(i)
         if full and online and not (ns.IsSecret and ns.IsSecret(full)) then

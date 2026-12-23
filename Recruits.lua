@@ -352,7 +352,7 @@ local function BuildTab(parent)
     end
     kv.preview = W.Button(kv, "Preview", 100, function()
         for i, eb in ipairs(kv.lines) do ns.db["kit" .. i] = eb:GetText() end
-        local lines = Kit.Lines(UnitName("player") or "Newbie")
+        local lines = Kit.Lines((ns.MyFullName and ns.MyFullName() or UnitName("player")) or "Newbie")
         if #lines == 0 then ns.Print("The kit is empty.") return end
         for i, line in ipairs(lines) do ns.Print(("Kit %d: |cffcc99ff%s|r"):format(i, line)) end
     end)

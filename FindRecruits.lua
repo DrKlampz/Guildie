@@ -56,7 +56,8 @@ end
 
 local function Usable(name)
     local key = Key(name)
-    if key == Key(UnitName("player")) or Base(name) == Base(UnitName("player")) then return false end
+    local me = (ns.MyFullName and ns.MyFullName() or UnitName("player"))
+    if key == Key(me) or Base(name) == Base(me) then return false end
     if Listed(Tbl("recruitBlock"), name) then return false end
     local t = Listed(Tbl("recruitSeen"), name)
     -- anyone you whispered is left alone for at least a week, whether or not they answered

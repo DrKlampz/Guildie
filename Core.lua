@@ -977,7 +977,19 @@ end
 -- Guild changes: leaving a guild, or leaving one and joining another (also while Guildie was not running).
 -- Everything Guildie keeps is stored per guild name, so the switch only has to forget what it was holding for the old guild.
 local knownGuild                  -- nil = not checked yet, false = no guild, otherwise the guild's name
-local function MeKey() return (UnitName("player") or "?") .. "-" .. (GetRealmName() or "?") end
+-- Characters here can have two names (Dr Flamel): UnitName gives the first name and puts the second name where the realm
+-- used to be. Returns the whole name.
+function ns.MyFullName()
+    local a, b = UnitName("player")
+    if type(a) == "string" and type(b) == "string" and b ~= "" and not a:find(" ", 1, true) then
+        local r1 = GetRealmName and GetRealmName()
+        local r2 = GetNormalizedRealmName and GetNormalizedRealmName()
+        if b ~= r1 and b ~= r2 and not b:find("^CAMWOW") then return a .. " " .. b end
+    end
+    return a
+end
+
+local function MeKey() return (ns.MyFullName() or "?") .. "-" .. (GetRealmName() or "?") end
 
 local function GuildChanged(old, new)
     roster = nil
@@ -1283,7 +1295,7 @@ SlashCmdList.GUILDIE = function(input)
     elseif cmd == "report" then
         ns.Report(tonumber(rest) or 20)
     elseif cmd == "preview" then
-        ns.Print("Preview: " .. ns.Fill(db.welcomeText, UnitName("player")))
+        ns.Print("Preview: " .. ns.Fill(db.welcomeText, ns.MyFullName()))
     else
         ns.Print("/guildie - open settings")
         ns.Print("/guildie armory - open the guild armory")

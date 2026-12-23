@@ -296,7 +296,7 @@ ev:SetScript("OnEvent", ns.Safe("Loot", function(_, event, ...)
         if type(msg) == "string" and not IsSecret(msg) then
             local link = msg:match("(|c%x+|Hitem:.-|h%[.-%]|h|r)")
             if link and L.IsAward(msg) then          -- a real award, not a roll choice or a roll result
-                if not who or who == "" then who = UnitName and UnitName("player") end
+                if not who or who == "" then who = (ns.MyFullName and ns.MyFullName() or UnitName("player")) end
                 L.Record(link, who)
             end
         end

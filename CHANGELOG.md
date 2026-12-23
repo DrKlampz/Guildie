@@ -1,5 +1,10 @@
 # Guildie
 
+## v1.15.28
+
+- Fixed: characters with two-part names (like Dr Flamel) are now handled in the update check, so you are never mistaken for someone else, and the issue report's Discord text shows your whole name.
+- Fixed: your whole two-part name is now used for the guild-change check (two characters sharing a first name no longer share one record), the recruit list (you are never listed as a recruit), your own loot, your map pin, anniversary and welcome previews.
+
 ## v1.15.27
 
 - New: Guildie notices when you leave a guild, and when you leave one and join another (even if it happened while the game was closed). It tells you in chat, forgets what it was holding for the old guild, and switches to the new guild's own roster, alts, birthdays and settings. Each guild's data is kept separately, so going back later picks up where you left off, and your gear and talents are shared with the new guild right away.
